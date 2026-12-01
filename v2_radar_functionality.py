@@ -23,6 +23,8 @@ from scipy.interpolate import griddata
 import customtkinter
 from PIL import Image, ImageTk
 
+from jake_graphing import graph_2
+
 from network_toggle import NetworkSwitch
 from power_toggle import PowerSwitch
 import state
@@ -74,6 +76,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.y_power_entry = None
         self.status_label = None
         self.status_entry = None
+        self.fpga_command_string = None
 
         self.timestamp = None
         self.current_radar = None
@@ -128,7 +131,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.fpga_control_frame = customtkinter.CTkFrame(self)
         self.fpga_control_frame.grid(row=0, column=2, sticky="nsew")
         self.fpga_control_frame.grid_columnconfigure(0, weight=1)
-        self.fpga_control_frame.grid_rowconfigure(list(range(0, 11)), weight=1)
+        self.fpga_control_frame.grid_rowconfigure(list(range(0, 15)), weight=1)
         # self.fpga_control_frame.grid_columnconfigure(1, weight=1)
 
         # self.radar_control_frame = customtkinter.CTkFrame(self)
@@ -138,16 +141,25 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         self.output_frame = customtkinter.CTkFrame(self)
         self.output_frame.grid(column=0, columnspan=2, row=0, rowspan=2, sticky="nsew")
-        self.output_frame.grid_columnconfigure(list(range(0, 4)), weight=2)
+        self.output_frame.grid_columnconfigure(list(range(0, 2)), weight=1)
+        self.output_frame.grid_columnconfigure(3, weight=5)
         # self.output_frame.grid_columnconfigure(4, weight=1)
         # self.output_frame.grid_columnconfigure(1, weight=1)
         self.output_frame.rowconfigure(list(range(0, 19)), weight=1)
         #self.output_frame.grid_propagate(False)
 
-        self.pulse_image_frame = customtkinter.CTkFrame(self.output_frame)
-        self.pulse_image_frame.grid(column=3, row=0, rowspan=19, sticky="nsew")
-        self.pulse_image_frame.rowconfigure(list(range(0,5)), weight=1)
-        self.pulse_image_frame.grid_propagate(False)
+        self.timing_image_frame = customtkinter.CTkFrame(self.output_frame)
+        self.timing_image_frame.grid(column=3, row=0, rowspan=19, sticky="nsew")
+        self.timing_image_frame.rowconfigure(list(range(0,19)), weight=1)
+        self.timing_image_frame.grid_propagate(False)
+
+        self.recalculate_timing_button = customtkinter.CTkButton(self.fpga_control_frame, text="Recalculate Timing", command = lambda: self.recalculate_timing())
+        self.recalculate_timing_button.grid(column=0, row=7)
+        self.recalculate_timing_button.configure(width=200, font=("Arial", 14))
+
+        self.destroy_timing_graph_button = customtkinter.CTkButton(self.fpga_control_frame, text="Close Timing Graph",command = lambda: self.destroy_existing_timing_graph())
+        self.destroy_timing_graph_button.grid(column=0, row=8)
+        self.destroy_timing_graph_button.configure(width=200, font=("Arial", 14))
 
         self.toolbar_frame = customtkinter.CTkFrame(self.output_frame, height=20)
         self.toolbar_frame.grid_propagate(False)
@@ -200,6 +212,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.close_heatmap_button = None
 
         self.canvas = None
+        self.timing_canvas = None
         self.progress_bar = None
         self.progress_bar_stage = 0
         self.CURRENT_FPGA_PID = None
@@ -382,11 +395,11 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         is_fpga_running = True
         time.sleep(.2)
         self.progress_bar_label = customtkinter.CTkLabel(self.output_frame, text="Progress: ", justify="center")
-        self.progress_bar_label.grid(column=0, row=5, sticky="e", padx=20)
+        self.progress_bar_label.grid(column=0, row=7, sticky="e", padx=20)
         self.progress_bar = ttk.Progressbar(self.output_frame, orient="horizontal", mode="determinate",
                                             style="text.Horizontal.TProgressbar", length=400, value = 0,
                                             maximum=state.expected_Q_VALUE_VALUE)
-        self.progress_bar.grid(column=1, row=5, sticky="w")
+        self.progress_bar.grid(column=1, row=7, sticky="w")
         self.progress_bar['value'] = 0
 
         try:
@@ -887,6 +900,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         calculation is currently based off of X POWER.
         :return:
         '''
+        if self.timing_canvas is not None:
+            self.timing_canvas.get_tk_widget().destroy()
         radar_for_title = None
         if self.az_label is not None:
             self.remove_output_network_widgets()
@@ -1093,9 +1108,12 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.canvas = FigureCanvasTkAgg(fig, self.output_frame)
         self.canvas.draw()
         # self.canvas.get_tk_widget().grid(column=0, columnspan=2, row=0, rowspan=4, sticky="nsew")
-        self.canvas.get_tk_widget().grid(column=0, row=0, columnspan=2, rowspan=4, sticky="nsew")
+        self.canvas.get_tk_widget().grid(column=0, row=0, columnspan=4, rowspan=4, sticky="nsew")
         # canvas.get_tk_widget().pack(side="top", fill="both", expand=True)
         self.toolbar_frame = customtkinter.CTkFrame(self.output_frame, width=100, height=40)
+
+        self.recalculate_timing_button.configure(state="disabled")
+        self.destroy_timing_graph_button.configure(state="disabled")
 
 
 
@@ -1232,7 +1250,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
     def close_heatmap(self):
         if self.canvas is not None:
-            self.output_frame.grid(columnspan=1)
+            self.output_frame.grid(columnspan=2)
             plt.close(self.canvas.figure)
             self.canvas.get_tk_widget().destroy()
 
@@ -1257,6 +1275,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.status_entry.configure(fg_color="white", text_color="black")
 
         # self.initial_output_frame()
+        self.recalculate_timing_button.configure(state="normal")
+        self.destroy_timing_graph_button.configure(state="normal")
 
     def remove_output_network_widgets(self):
         self.az_entry.grid_remove()
@@ -1391,21 +1411,21 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.dash_capital_C_var.set(0.1)
 
         self.wave_form_label = customtkinter.CTkLabel(self.fpga_control_frame, text="Wave Form Commands", fg_color = "#2B2B2B", text_color = "#E5A93B")
-        self.wave_form_label.grid(column=0, row=7, sticky='ew')
+        self.wave_form_label.grid(column=0, row=10, sticky='ew')
         self.wave_form_label.configure(font=("Arial", 14, "underline"))
 
         self.continuous_waveform_button = customtkinter.CTkButton(self.fpga_control_frame, width=10,
                                                                   text="Set Continuous Wave form",
                                                                   command=lambda: self.start_threading(
                                                                       self.continuous_waveform))
-        self.continuous_waveform_button.grid(column=0, row=8)
+        self.continuous_waveform_button.grid(column=0, row=11)
         self.continuous_waveform_button.configure(width=200, font=("Arial", 14))
 
         self.standard_60_waveform_button = customtkinter.CTkButton(self.fpga_control_frame, width=10,
                                                                    text="Set 60 Wave form",
                                                                    command=lambda: self.start_threading(
                                                                        self.standard_60_waveform))
-        self.standard_60_waveform_button.grid(column=0, row=9)
+        self.standard_60_waveform_button.grid(column=0, row=12)
         self.standard_60_waveform_button.configure(width=200, font=("Arial", 14))
 
     def continuous_waveform(self):
@@ -1512,31 +1532,31 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
     def display_fpga_output(self):
         self.az_label = customtkinter.CTkLabel(self.output_frame, text="Az:")
-        self.az_label.grid(column=0, row=0, sticky="E", padx=20)
+        self.az_label.grid(column=0, row=2, sticky="E", padx=20)
         self.az_label.configure(font=("Arial", 14))
         self.az_entry = customtkinter.CTkEntry(self.output_frame, textvariable=self.az_var)
-        self.az_entry.grid(column=1, row=0, sticky="W")
+        self.az_entry.grid(column=1, row=2, sticky="W")
         self.az_entry.configure(font=("Arial", 14), justify="center")
 
         self.el_label = customtkinter.CTkLabel(self.output_frame, text="El:")
-        self.el_label.grid(column=0, row=1, sticky="E", padx=20)
+        self.el_label.grid(column=0, row=3, sticky="E", padx=20)
         self.el_label.configure(font=("Arial", 14))
         self.el_entry = customtkinter.CTkEntry(self.output_frame, textvariable=self.el_var)
-        self.el_entry.grid(column=1, row=1, sticky="W")
+        self.el_entry.grid(column=1, row=3, sticky="W")
         self.el_entry.configure(font=("Arial", 14), justify="center")
 
         self.x_power_label = customtkinter.CTkLabel(self.output_frame, text="X Power:")
-        self.x_power_label.grid(column=0, row=2, sticky="E", padx=20)
+        self.x_power_label.grid(column=0, row=4, sticky="E", padx=20)
         self.x_power_label.configure(font=("Arial", 14))
         self.x_power_entry = customtkinter.CTkEntry(self.output_frame, textvariable=self.x_power_var)
-        self.x_power_entry.grid(column=1, row=2, sticky="W")
+        self.x_power_entry.grid(column=1, row=4, sticky="W")
         self.x_power_entry.configure(font=("Arial", 14), justify="center")
 
         self.y_power_label = customtkinter.CTkLabel(self.output_frame, text="Y Power:")
-        self.y_power_label.grid(column=0, row=3, sticky="E", padx=20)
+        self.y_power_label.grid(column=0, row=5, sticky="E", padx=20)
         self.y_power_label.configure(font=("Arial", 14))
         self.y_power_entry = customtkinter.CTkEntry(self.output_frame, textvariable=self.y_power_var)
-        self.y_power_entry.grid(column=1, row=3, sticky="W")
+        self.y_power_entry.grid(column=1, row=5, sticky="W")
         self.y_power_entry.configure(font=("Arial", 14), justify="center")
 
         self.command_list_label = customtkinter.CTkLabel(self.output_frame, text=f"""Command String: \t-w {self.dash_w_var.get()} \t-s {self.dash_s_var.get()} \t-e {self.dash_e_var.get()} \t-b {self.dash_b_var.get()} \t-g {self.dash_g_var.get()} 
@@ -1601,35 +1621,18 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
     def set_initial_pulse_values(self, choice):
         if choice == "Default":
-            print("HELLO")
-            self.dash_w_var.set("Default")
+            self.radar_checkout_settings()
+            print("RADAR CHECKOUT/DEFAULT")
 
         elif choice == "Kickback":
-            self.dash_w_var.set("Kickback")
-            # image_selected = self.pulse_image()
-            # self.pulse_image = tk.PhotoImage(file=image_selected)
-            # image_label = tk.Label(self, image=self.pulse_image)
-            # image_label.grid(column=1, row=0, sticky="NSEW")
-            #TODO PUT STATUS UP TOP WITH A WIDE ROW AND THROUGH PICTURE IN THERE TO PREVENT RESIZING
-            path = self.pulse_image()
-            img = Image.open(path)
-
-                # Resize proportionally to fit inside 760x500
-            img.thumbnail((400, 300), Image.Resampling.LANCZOS)
-            self.current_photo = ImageTk.PhotoImage(img)
-            self.current_photo_label = tk.Label(self.pulse_image_frame, image=self.current_photo)
-            # self.current_photo_label.image = self.current_photo
-            # self.current_photo_label.configure(image=self.current_photo)
-            self.current_photo_label.grid(column=0, row=2)
-            #self.current_photo.grid(column=0, row=0, sticky="NSEW")
+            self.kickback_settings()
 
             print("KICKBACK")
         elif choice == "Balloon":
-            self.dash_w_var.set("Balloon")
+            self.ballon_0_8_pulse()
             print("BALLOON")
-            self.current_photo_label.grid_remove()
         elif choice == "Radar Checkout":
-            self.dash_w_var.set("1111")
+            self.radar_checkout_settings()
             print("RADAR CHECKOUT")
         else:
             print("ERROR IN DROPDOWN")
@@ -1640,8 +1643,128 @@ class RadarFunctionality2(customtkinter.CTkFrame):
     #     except Exception:
     #         base_path = os.path.abspath(".")
 
-    def pulse_image(self):
-        return "practice_pulse.png"
+    # def pulse_image(self):
+    #     return "practice_pulse.png"
+
+    def kickback_settings(self):
+        #b s w e g
+        # ./fpgaStream -S 300 -D 10 -3 -d -X -N -F -W 10 -B -w 60 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.10 -u -8 200 -9 1000
+        self.fpga_command_string = "./fpgaStream -S 300 -D 10 -3 -d -X -N -F -W 10 -B -w 60 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.10 -u -8 200 -9 1000"
+        self.destroy_existing_timing_graph()
+        self.dash_capital_S_var.set(300)
+        self.dash_capital_D_var.set(10)
+        self.dash_w_var.set(60)
+        self.dash_s_var.set(0.0)
+        self.dash_e_var.set(-0.5)
+        self.dash_b_var.set(0)
+        self.dash_g_var.set(0.5)
+        self.dash_y_var.set(5.8)
+        self.dash_capital_V_var.set(6.3)
+        self.dash_capital_C_var.set(0.1)
+        self.dash_eight_var.set(200)
+        self.dash_nine_var.set(1000)
+
+        fig = graph_2.plotting(0,0.0,60,-0.5, 0.5)
+        self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
+        self.timing_canvas.draw()
+        self.timing_canvas.get_tk_widget().grid(column=0, row=0)
+
+    def radar_checkout_settings(self):
+        #./fpgaStream -S 1250 -D 250 -w 61.0 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.1 -u
+        self.fpga_command_string = "./fpgaStream -S 1250 -D 250 -w 61.0 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.1 -u"
+        self.destroy_existing_timing_graph()
+        self.dash_capital_S_var.set(1250)
+        self.dash_capital_D_var.set(250)
+        self.dash_w_var.set(61)
+        self.dash_s_var.set(0.0)
+        self.dash_e_var.set(-0.5)
+        self.dash_b_var.set(0)
+        self.dash_g_var.set(0.5)
+        self.dash_y_var.set(5.8)
+        self.dash_capital_V_var.set(6.3)
+        self.dash_capital_C_var.set(0.1)
+
+        fig = graph_2.plotting(1,0.0,61, -0.5, 0.5)
+        self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
+        self.timing_canvas.draw()
+        self.timing_canvas.get_tk_widget().grid(column=0, row=0)
+
+
+    def ballon_0_8_pulse(self):
+        self.destroy_existing_timing_graph()
+        self.fpga_command_string = "./fpgaStream -S 800 -D 200 -w 0.15 -s 0.75 -e 0.30 -b 1.15 -g 0.25 -y 6.25 -V 2.0 -C 0.1 -u"
+        #./fpgaStream -S 800 -D 200 -w 0.15 -s 0.75 -e 0.30 -b 1.15 -g 0.25 -y 6.25 -V 2.0 -C 0.1 -u
+        self.dash_capital_S_var.set(800)
+        self.dash_capital_D_var.set(200)
+        self.dash_w_var.set(0.15)
+        self.dash_s_var.set(0.75)
+        self.dash_e_var.set(0.3)
+        self.dash_b_var.set(1.15)
+        self.dash_g_var.set(0.25)
+        self.dash_y_var.set(6.25)
+        self.dash_capital_V_var.set(2.0)
+        self.dash_capital_C_var.set(0.1)
+
+        self.create_timing_fig(1.15, 0.75, 0.15, 0.3, 0.25)
+
+        # fig = graph_2.plotting(1.15, 0.75, 0.15, 0.3, 0.25)
+        #
+        # self.pulse_canvas = FigureCanvasTkAgg(fig, self.pulse_image_frame)
+        # self.pulse_canvas.draw()
+        # self.pulse_canvas.get_tk_widget().grid(column=0, row=0)
+
+    def default_radar_checkout(self):
+        #./fpgaStream -S 1250 -D 250 -w 61.0 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.1 -u
+        self.fpga_command_string = "./fpgaStream -S 1250 -D 250 -w 61.0 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.1 -u"
+        self.dash_capital_S_var.set(1250)
+        self.dash_capital_D_var.set(250)
+        self.dash_w_var.set(61)
+        self.dash_s_var.set(0.0)
+        self.dash_e_var.set(0.5)
+        self.dash_b_var.set(0)
+        self.dash_g_var.set(0.5)
+        self.dash_y_var.set(5.8)
+        self.dash_capital_V_var.set(6.3)
+        self.dash_capital_C_var.set(0.1)
+
+    def destroy_existing_timing_graph(self):
+        if self.timing_canvas is not None:
+            self.timing_canvas.get_tk_widget().destroy()
+
+    def recalculate_timing(self):
+        self.destroy_existing_timing_graph()
+        try:
+            new_b = self.dash_b_var.get()
+            new_s = self.dash_s_var.get()
+            new_w = self.dash_w_var.get()
+            new_e = self.dash_e_var.get()
+            new_g = self.dash_g_var.get()
+        except Exception as e:
+            self.status_var.set("Check timing inputs")
+            print(f"ERROR in RECALCULATE TIMING: {e}")
+            return False
+
+        try:
+            self.create_timing_fig(new_b, new_s, new_w, new_e, new_g)
+        except Exception as e:
+            self.status_var.set("Timing Graph Failed")
+            print(f"ERROR in RECALCULATE TIMING: {e}")
+            return False
+        # fig = graph_2.plotting(new_b,new_s,new_w, new_e, new_g)
+        # self.pulse_canvas = FigureCanvasTkAgg(fig,self.pulse_image_frame)
+        # self.pulse_canvas.draw()
+        # self.pulse_canvas.get_tk_widget().grid(column=0, row=0)
+
+
+    def create_timing_fig(self, b,s,w,e,g):
+        fig = graph_2.plotting(b,s,w,e,g)
+        if fig is False:
+            self.status_var.set("CHECK INPUTS")
+        else:
+            self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
+            self.timing_canvas.draw()
+            self.timing_canvas.get_tk_widget().grid(column=0, row=0)
+
 
 
 
