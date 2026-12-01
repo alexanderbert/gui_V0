@@ -2,7 +2,6 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import paramiko
 from dotenv import load_dotenv
-import nmap
 import os
 import sys
 import logging
@@ -23,9 +22,8 @@ from scipy.interpolate import griddata
 import customtkinter
 from PIL import Image, ImageTk
 
-from jake_graphing import graph_2
+import graph_2
 
-from network_toggle import NetworkSwitch
 from power_toggle import PowerSwitch
 import state
 
@@ -1664,7 +1662,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.dash_eight_var.set(200)
         self.dash_nine_var.set(1000)
 
-        fig = graph_2.plotting(0,0.0,60,-0.5, 0.5)
+        fig = graph_2.plotting(0, 0.0, 60, -0.5, 0.5)
         self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
         self.timing_canvas.draw()
         self.timing_canvas.get_tk_widget().grid(column=0, row=0)
@@ -1684,7 +1682,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.dash_capital_V_var.set(6.3)
         self.dash_capital_C_var.set(0.1)
 
-        fig = graph_2.plotting(1,0.0,61, -0.5, 0.5)
+        fig = graph_2.plotting(1, 0.0, 61, -0.5, 0.5)
         self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
         self.timing_canvas.draw()
         self.timing_canvas.get_tk_widget().grid(column=0, row=0)
@@ -1757,7 +1755,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
 
     def create_timing_fig(self, b,s,w,e,g):
-        fig = graph_2.plotting(b,s,w,e,g)
+        fig = graph_2.plotting(b, s, w, e, g)
         if fig is False:
             self.status_var.set("CHECK INPUTS")
         else:
