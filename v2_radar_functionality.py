@@ -27,6 +27,12 @@ import graph_2
 from power_toggle import PowerSwitch
 import state
 
+#TODO PERFORMANCE CHECKING
+# import cProfile
+# import pstats
+# profiler = cProfile.Profile()
+# profiler.enable()
+
 dir_path = Path("./captureMode")
 dir_path.mkdir(parents=True, exist_ok=True)
 
@@ -45,6 +51,8 @@ load_dotenv(dotenv_path=dotenv_path)
 
 is_fpga_running = False
 
+#TODO PERFORMANCE
+#last_tick = time.perf_counter()
 
 class RadarFunctionality2(customtkinter.CTkFrame):
     def __init__(self, parent):
@@ -165,8 +173,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
 
         # infrastructure
+        # self.run_heatmap_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Collect Heatmap Data",
+        #                                                        command=lambda: self.start_threading(self.heat_map_fpga))
         self.run_heatmap_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Collect Heatmap Data",
-                                                               command=lambda: self.start_threading(self.heat_map_fpga))
+                                                               command=lambda:self.start_heatmap_fpga_and_csv_threads())
         self.run_heatmap_fpga_button.grid(row=0, column=0)
         self.run_heatmap_fpga_button.configure(width=200, font=("Arial", 14))
         #
@@ -227,7 +237,16 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         self.initial_output_frame()
 
-        self.update_textboxes()
+#TODO PERFORMANCE
+    #     self.check_lag()
+    # def check_lag(self):
+    #     global last_tick
+    #     now = time.perf_counter()
+    #     elapsed = now - last_tick
+    #     if elapsed > 0.2:  # Flag any stall longer than 200ms
+    #         print(f"GUI blocked for {elapsed:.2f} seconds!")
+    #     last_tick = now
+    #     self.after(50, self.check_lag)
 
     def create_ssh_client(self):
         client = paramiko.client.SSHClient()
@@ -324,10 +343,14 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.status_entry.grid(column=1, row=0, pady=10, sticky="w")
         self.status_entry.configure(font=("Arial", 14))
 
-    def heat_map_fpga(self):
-        if_run_failure = False
+    def start_heatmap_fpga_and_csv_threads(self):
+        self.update_textboxes()
+        self.start_csv_files_thread()
+        self.start_threading(self.heat_map_fpga)
+
+
+    def start_csv_files_thread(self):
         self.timestamp = datetime.now().strftime("%m%d_%H%M%S")
-        print(f"Starting FPGA RUN {self.timestamp}")
         self.current_radar_key = state.radar_choice.get()
 
         self.csv_thread = threading.Thread(
@@ -343,23 +366,28 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         self.csv_thread.start()
         self.raw_csv_thread.start()
-        #self.raw_csv_queue.put((0, 0, 0, 0))
-        # try:
-        #     print(f"-w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -S {self.dash_capital_S_var.get()} -8 {int(self.dash_eight_var.get())} -9 {int(self.dash_nine_var.get())} -X -D {self.dash_capital_D_var.get()}")
-        # except:
-        #     input_warning = messagebox.showwarning("Warning", "Inputs entered incorrectly.")
-        #     return 1
-        # if not self.dash_eight_var.get() or not self.dash_nine_var.get():
-        #     input_warning = messagebox.showwarning("warning", "input values")
-        #     return 1
+
+    def heat_map_fpga(self):
+        if_run_failure = False
+
+        print(f"Starting FPGA RUN {self.timestamp}")
+        self.current_radar_key = state.radar_choice.get()
+
+        # self.timestamp = datetime.now().strftime("%m%d_%H%M%S")
+        # self.csv_thread = threading.Thread(
+        #     target=self.csv_writer_worker,
+        #     args=(self.timestamp, self.current_radar_key),
+        #     daemon=True
+        # )
+        # self.raw_csv_thread = threading.Thread(
+        #     target=self.raw_csv_writer_worker,
+        #     args=(self.timestamp,self.current_radar_key),
+        #     daemon=True
+        # )
         #
-        # if state.starting_azimuth_value == "startaz" or state.ending_azimuth_value == "endaz" or state.starting_el_value == "start elbeam" or state.ending_el_value == "end elbeam":
-        #     input_warning = messagebox.showwarning("Warning",
-        #                                            f"Please enter values in the Positioner tab first.")
-        # else:
+        # self.csv_thread.start()
+        # self.raw_csv_thread.start()
 
-
-        # self.csv_queue.put((0, 0, 0, 0))
         try:
             azDelta = float(state.ending_azimuth_value) - float(state.starting_azimuth_value)
             elDelta = float(state.ending_el_value) - float(state.starting_el_value)
@@ -398,7 +426,6 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                                             style="text.Horizontal.TProgressbar", length=400, value = 0,
                                             maximum=state.expected_Q_VALUE_VALUE)
         self.progress_bar.grid(column=1, row=7, sticky="w")
-        self.progress_bar['value'] = 0
 
         try:
             channel.send(f"cd {os.environ['FPGAPATH']}\n")
@@ -445,9 +472,11 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         try:
             last_position = None
 
-            self.status_var.set("RUNNING")
-            self.run_heatmap_fpga_button.configure(state="disabled")
-            self.capture_packets_button.configure(state="disabled")
+            self.after(0, lambda: [
+                self.status_var.set("RUNNING"),
+                self.run_heatmap_fpga_button.configure(state="disabled"),
+                self.capture_packets_button.configure(state="disabled")
+            ])
             while channel.active and is_fpga_running:
 
                 if channel.recv_ready():
@@ -502,6 +531,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                                 num_value = int(power_match.group('num'))
                                 # THIS WILL UPDATE PROGRESS BAR
                                 # self.update_progressbar(num_value, expected_Q_Value)
+                                #TODO PROGRESSBAR
                                 try:
                                     self.update_progressbar(num_value,state.expected_Q_VALUE_VALUE)
                                 except Exception as e:
@@ -519,6 +549,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                     print("STDERR:", err)
                 elif channel.exit_status_ready():
                     print("Exit status:", channel.recv_exit_status())
+                else:
+                    time.sleep(0.005)
 
 
         except Exception as e:
@@ -698,9 +730,12 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         I won't know until testing. The other option would be to create a .after(x, update_progressbar) function
         INCLUDE MAx num for color change?
         '''
+        self.progress_bar['value'] = value
+
+
         percentage = round(value/max_q_value*100)
         self.progress_bar.config(maximum = max_q_value, value=value)
-        #self.progress_bar['value'] = value
+
         self.radar_style.configure(
             'text.Horizontal.TProgressbar',
             text=f'{percentage:.1f}%'
@@ -885,10 +920,20 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         if self.latest_values is not None:
             # az, el, absAz, absEl, xPower, yPower = self.latest_values
             az, el, xPower, yPower = self.latest_values
-            self.az_var.set(f"{az}")
-            self.el_var.set(f"{el}")
-            self.x_power_var.set(f"{xPower}")
-            self.y_power_var.set(f"{yPower}")
+            self.az_entry.delete(0, "end")
+            self.az_entry.insert(0, az)
+
+            self.el_entry.delete(0, "end")
+            self.el_entry.insert(0, el)
+            self.x_power_entry.delete(0, "end")
+            self.x_power_entry.insert(0, xPower)
+            self.y_power_entry.delete(0, "end")
+            self.y_power_entry.insert(0, yPower)
+
+            # self.az_var.set(f"{az}")
+            # self.el_var.set(f"{el}")
+            # self.x_power_var.set(f"{xPower}")
+            # self.y_power_var.set(f"{yPower}")
         self.after(20, self.update_textboxes)
 
     def create_heatmap(self):
