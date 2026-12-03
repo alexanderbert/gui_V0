@@ -10,7 +10,6 @@ import threading
 import tkinter as tk
 import time
 import queue
-from state import ending_azimuth_value
 KILL_RUN = False
 
 class Positioner2Frame(customtkinter.CTkFrame):
@@ -62,73 +61,71 @@ class InputFrame(customtkinter.CTkFrame):
         self.columnconfigure(list(range(0,8)), weight=1)
         self.grid_propagate(False)
 
-        self.start_azimuth_var = tk.StringVar()
-        self.start_azimuth_var.trace_add("write", self.on_change_start_az)
-        self.end_azimuth_var = tk.StringVar()
-        self.end_azimuth_var.trace_add("write", self.on_change_end_az)
-        self.start_elbeam_var = tk.StringVar()
-        self.start_elbeam_var.trace_add("write", self.on_change_start_elbeam)
-        self.end_elbeam_var = tk.StringVar()
-        self.end_elbeam_var.trace_add("write", self.on_change_end_elbeam)
-        self.speed_var = tk.StringVar()
-        self.speed_var.trace_add("write", self.on_change_speed)
-        self.increment_var = tk.StringVar()
-        self.increment_var.trace_add("write", self.on_change_increment)
-        self.repeat_var = tk.StringVar()
-        self.repeat_var.trace_add("write", self.on_change_repeat)
-        self.slip_detect_var = tk.StringVar()
-        self.slip_detect_var.trace_add("write", self.on_change_slip_detect)
+        # self.start_azimuth_var = tk.StringVar()
+        # self.start_azimuth_var.trace_add("write", self.on_change_start_az)
+        # self.start_elbeam_var = tk.StringVar()
+        # self.start_elbeam_var.trace_add("write", self.on_change_start_elbeam)
+        # self.end_elbeam_var = tk.StringVar()
+        # self.end_elbeam_var.trace_add("write", self.on_change_end_elbeam)
+        # self.speed_var = tk.StringVar()
+        # self.speed_var.trace_add("write", self.on_change_speed)
+        # self.increment_var = tk.StringVar()
+        # self.increment_var.trace_add("write", self.on_change_increment)
+        # self.repeat_var = tk.StringVar()
+        # self.repeat_var.trace_add("write", self.on_change_repeat)
+        # self.slip_detect_var = tk.StringVar()
+        # self.slip_detect_var.trace_add("write", self.on_change_slip_detect)
 
 
-        self.radio_button_mode_var = tk.StringVar(value=None)
-        self.radio_button_mode_var.trace_add("write", self.on_change_radio_button_mode)
+        # self.radio_button_mode_var = tk.StringVar(value=None)
+        # self.radio_button_mode_var.trace_add("write", self.on_change_radio_button_mode)
 
-        self.start_az_entry = customtkinter.CTkEntry(self, placeholder_text="Start Az", textvariable=self.start_azimuth_var, justify="center")
+        self.start_az_entry = customtkinter.CTkEntry(self, placeholder_text="Start Az", textvariable=state.global_positioner_values["starting_azimuth_value"], justify="center")
         self.start_az_entry.grid(column=1, row=0, sticky="w")
-        self.start_az_entry.insert(0, "Start Az")
+        # self.start_az_entry.insert(0, "Start Az")
         self.start_az_label = customtkinter.CTkLabel(self, text="Start Az")
         self.start_az_label.grid(column=0, row=0, sticky="nes", padx=10, pady=5)
 
 
-        self.end_az_entry = customtkinter.CTkEntry(self, placeholder_text="End Az", textvariable=self.end_azimuth_var, justify="center")
+        self.end_az_entry = customtkinter.CTkEntry(self,textvariable=state.global_positioner_values["ending_azimuth_value"], justify="center")
         self.end_az_entry.grid(column=1, row=1, sticky="w")
-        self.end_az_entry.insert(0, "End Az")
+        # self.end_az_entry.insert(0, "End Az")
         self.end_az_label = customtkinter.CTkLabel(self, text="End Az")
         self.end_az_label.grid(column=0, row=1, sticky="nes", padx=10, pady=5)
 
-        self.start_elbeam_entry = customtkinter.CTkEntry(self, placeholder_text="Start ElBeam", textvariable=self.start_elbeam_var, justify="center")
+        self.start_elbeam_entry = customtkinter.CTkEntry(self, textvariable=state.global_positioner_values["starting_el_value"], justify="center")
         self.start_elbeam_entry.grid(column=1, row=2, sticky="w")
-        self.start_elbeam_entry.insert(0, "Start ElBeam")
+        # self.start_elbeam_entry.insert(0, "Start ElBeam")
         self.start_elbeam_label = customtkinter.CTkLabel(self, text="Start ElBeam")
         self.start_elbeam_label.grid(column=0, row=2, sticky="nes", padx=10, pady=5)
 
-        self.end_elbeam_entry = customtkinter.CTkEntry(self, placeholder_text="End ElBeam", textvariable=self.end_elbeam_var, justify="center")
+        self.end_elbeam_entry = customtkinter.CTkEntry(self, textvariable=state.global_positioner_values["ending_el_value"], justify="center")
         self.end_elbeam_entry.grid(column=1, row=3, sticky="w")
-        self.end_elbeam_entry.insert(0, "End ElBeam")
+        # self.end_elbeam_entry.insert(0, "End ElBeam")
         self.end_elbeam_label = customtkinter.CTkLabel(self, text="End ElBeam")
         self.end_elbeam_label.grid(column=0, row=3, sticky="nes", padx=10, pady=5)
 
-        self.speed_entry = customtkinter.CTkEntry(self, placeholder_text="Speed", textvariable=self.speed_var, justify="center")
+        self.speed_entry = customtkinter.CTkEntry(self, textvariable=state.global_positioner_values["speed_value"], justify="center")
         self.speed_entry.grid(column=1, row=4, sticky="w")
-        self.speed_entry.insert(0, "60")
+        # self.speed_entry.insert(0, "60")
         self.speed_label = customtkinter.CTkLabel(self, text="Speed")
         self.speed_label.grid(column=0, row=4, sticky="nes", padx=10, pady=5)
 
-        self.increment_entry = customtkinter.CTkEntry(self, placeholder_text="Increment", textvariable=self.increment_var, justify="center")
+        self.increment_entry = customtkinter.CTkEntry(self, textvariable=state.global_positioner_values["increment_value"], justify="center")
         self.increment_entry.grid(column=1, row=5, sticky="w")
-        self.increment_entry.insert(0, "0.25")
+        # self.increment_entry.insert(0, "0.25")
         self.increment_label = customtkinter.CTkLabel(self, text="Increment")
         self.increment_label.grid(column=0, row=5, sticky="nes", padx=10, pady=5)
 
-        self.repeat_entry = customtkinter.CTkEntry(self, placeholder_text="Repeat", textvariable=self.repeat_var, justify="center")
+        self.repeat_entry = customtkinter.CTkEntry(self, textvariable=state.global_positioner_values["repeat_value"], justify="center")
         self.repeat_entry.grid(column=1, row=6, sticky="w")
-        self.repeat_entry.insert(0, "1")
+        # self.repeat_entry.insert(0, "1")
         self.repeat_label = customtkinter.CTkLabel(self, text="Repeat")
         self.repeat_label.grid(column=0, row=6, sticky="nes", padx=10, pady=5)
 
-        self.slip_detect_entry = customtkinter.CTkEntry(self, placeholder_text="Slip Detect", textvariable=self.slip_detect_var, justify="center")
+        self.slip_detect_entry = customtkinter.CTkEntry(self, textvariable=state.global_positioner_values["slip_detect_value"], justify="center")
         self.slip_detect_entry.grid(column=1, row=7, sticky="w")
-        self.slip_detect_entry.insert(0, "1")
+        # self.slip_detect_entry.insert(0, "1")
         self.slip_detect_label = customtkinter.CTkLabel(self, text="Slip Detect")
         self.slip_detect_label.grid(column=0, row=7, sticky="nes", padx=10, pady=5)
 
@@ -138,56 +135,56 @@ class InputFrame(customtkinter.CTkFrame):
         self.mode_label = customtkinter.CTkLabel(self, text="Mode", fg_color="gray", text_color="white", corner_radius=5)
         self.mode_label.grid(column=4, row=3, sticky="NEW", pady=10)
 
-        self.ppi_mode_radio_button = customtkinter.CTkRadioButton(self, text="PPI", variable = self.radio_button_mode_var, value="ppi")
+        self.ppi_mode_radio_button = customtkinter.CTkRadioButton(self, text="PPI", variable = state.global_positioner_values["positioner_mode_value"], value="ppi")
         self.ppi_mode_radio_button.grid(column=4, row=4, sticky="new")
 
-        self.rhi_mode_radio_button = customtkinter.CTkRadioButton(self, text="RHI", variable = self.radio_button_mode_var, value="rhi")
+        self.rhi_mode_radio_button = customtkinter.CTkRadioButton(self, text="RHI", variable =state.global_positioner_values["positioner_mode_value"], value="rhi")
         self.rhi_mode_radio_button.grid(column=4, row=5, sticky="new")
 
-        self.sector_mode_radio_button = customtkinter.CTkRadioButton(self, text="Sector", variable = self.radio_button_mode_var, value="sector")
+        self.sector_mode_radio_button = customtkinter.CTkRadioButton(self, text="Sector", variable = state.global_positioner_values["positioner_mode_value"], value="sector")
         self.sector_mode_radio_button.grid(column=4, row=6, sticky="new")
 
-        self.rhi_square_mode_radio_button = customtkinter.CTkRadioButton(self, text="RHI-Square", variable = self.radio_button_mode_var, value="rhisquare")
+        self.rhi_square_mode_radio_button = customtkinter.CTkRadioButton(self, text="RHI-Square", variable = state.global_positioner_values["positioner_mode_value"], value="rhisquare")
         self.rhi_square_mode_radio_button.grid(column=5, row=4, sticky="new")
 
-        self.spot_mode_radio_button = customtkinter.CTkRadioButton(self, text="Spot", variable = self.radio_button_mode_var, value="spot")
+        self.spot_mode_radio_button = customtkinter.CTkRadioButton(self, text="Spot", variable = state.global_positioner_values["positioner_mode_value"], value="spot")
         self.spot_mode_radio_button.grid(column=5, row=5, sticky="new")
 
-    def on_change_radio_button_mode(self, *argz):
-        radio_button_mode_trace = self.radio_button_mode_var.get()
-        state.positioner_mode_value = radio_button_mode_trace
+    # def on_change_radio_button_mode(self, *argz):
+    #     radio_button_mode_trace = self.radio_button_mode_var.get()
+    #     state.positioner_mode_value = radio_button_mode_trace
 
-    def on_change_start_az(self, *args):
-        start_azimuth_value_trace = self.start_azimuth_var.get()
-        state.starting_azimuth_value = start_azimuth_value_trace
-
-    def on_change_end_az(self, *argz):
-        end_azimuth_value_trace = self.end_azimuth_var.get()
-        state.ending_azimuth_value = end_azimuth_value_trace
-
-    def on_change_start_elbeam(self, *args):
-        start_elbeam_value_trace = self.start_elbeam_var.get()
-        state.starting_el_value = start_elbeam_value_trace
-
-    def on_change_end_elbeam(self, *args):
-        end_elbeam_value_trace = self.end_elbeam_var.get()
-        state.ending_el_value = end_elbeam_value_trace
-
-    def on_change_slip_detect(self, *args):
-        slip_detect_value_trace = self.slip_detect_var.get()
-        state.slip_detect_value = slip_detect_value_trace
-
-    def on_change_increment(self, *args):
-        increment_value_trace = self.increment_var.get()
-        state.increment_value = increment_value_trace
-
-    def on_change_repeat(self, *args):
-        repeat_value_trace = self.repeat_var.get()
-        state.repeat_value = repeat_value_trace
-
-    def on_change_speed(self, *args):
-        speed_value_trace = self.speed_var.get()
-        state.speed_value = speed_value_trace
+    # def on_change_start_az(self, *args):
+    #     start_azimuth_value_trace = self.start_azimuth_var.get()
+    #     state.starting_azimuth_value = start_azimuth_value_trace
+    #
+    # def on_change_end_az(self, *argz):
+    #     end_azimuth_value_trace = self.end_azimuth_var.get()
+    #     state.ending_azimuth_value = end_azimuth_value_trace
+    #
+    # def on_change_start_elbeam(self, *args):
+    #     start_elbeam_value_trace = self.start_elbeam_var.get()
+    #     state.starting_el_value = start_elbeam_value_trace
+    #
+    # def on_change_end_elbeam(self, *args):
+    #     end_elbeam_value_trace = self.end_elbeam_var.get()
+    #     state.ending_el_value = end_elbeam_value_trace
+    #
+    # def on_change_slip_detect(self, *args):
+    #     slip_detect_value_trace = self.slip_detect_var.get()
+    #     state.slip_detect_value = slip_detect_value_trace
+    #
+    # def on_change_increment(self, *args):
+    #     increment_value_trace = self.increment_var.get()
+    #     state.increment_value = increment_value_trace
+    #
+    # def on_change_repeat(self, *args):
+    #     repeat_value_trace = self.repeat_var.get()
+    #     state.repeat_value = repeat_value_trace
+    #
+    # def on_change_speed(self, *args):
+    #     speed_value_trace = self.speed_var.get()
+    #     state.speed_value = speed_value_trace
 
 
 class CommandFrame(customtkinter.CTkFrame):
@@ -290,12 +287,18 @@ class CommandFrame(customtkinter.CTkFrame):
         self.output_frame.output_entry.delete("0.0", "end")
         self.current_radar_key = state.radar_choice.get()
         try:
-            start_azimuth_input_check = float(state.starting_azimuth_value)
-            ending_azimuth_input_check = float(state.ending_azimuth_value)
-            starting_el_input_check = float(state.starting_el_value)
-            ending_el_input_check = float(state.ending_el_value)
-            speed_input_check = float(state.speed_value)
-            increment_input_check = float(state.increment_value)
+            # start_azimuth_input_check = float(state.starting_azimuth_value)
+            # ending_azimuth_input_check = float(state.ending_azimuth_value)
+            # starting_el_input_check = float(state.starting_el_value)
+            # ending_el_input_check = float(state.ending_el_value)
+            # speed_input_check = float(state.speed_value)
+            # increment_input_check = float(state.increment_value)
+            start_azimuth_input_check = float(state.global_positioner_values["starting_azimuth_value"].get())
+            ending_azimuth_input_check = float(state.global_positioner_values["ending_azimuth_value"].get())
+            starting_el_input_check = float(state.global_positioner_values["starting_el_value"].get())
+            ending_el_input_check = float(state.global_positioner_values["ending_el_value"].get())
+            speed_input_check = float(state.global_positioner_values["speed_value"].get())
+            increment_input_check = float(state.global_positioner_values["increment_value"].get())
             self.input_frame.positioner_status_label.configure(text="Check inputs", fg_color="yellow",
                                                                text_color="black")
 
@@ -307,7 +310,7 @@ class CommandFrame(customtkinter.CTkFrame):
             self.output_frame.output_entry.insert("0.0", "ERROR: Please Select A Radar")
             self.input_frame.positioner_status_label.configure(text="Select A Radar", fg_color="yellow", text_color="black")
             return 1
-        if state.positioner_mode_value is None:
+        if state.global_positioner_values["positioner_mode_value"].get() is None:
             self.output_frame.output_entry.insert("0.0", "ERROR: Please select a scan mode")
             #state.positioner_output_text.set("ERROR: Please select a scan mode")
             return 1
@@ -418,11 +421,29 @@ class CommandFrame(customtkinter.CTkFrame):
     #or read/write simultaneously two seperate reading
 
     def start_scan(self):
+        #TODO NEED TO VERIFY new state values
+        # ttyf = "/dev/ttyUSB1"
+        # print(f"""
+        #                     stty -F {ttyf} 115200 raw -hupcl -onlcr -echo
+        #                     echo scan mode {state.global_positioner_values["positioner_mode_value"].get()} > {ttyf}
+        #                     echo scan set startaz {state.global_positioner_values["starting_azimuth_value"].get()} > {ttyf}
+        #                     echo scan set endaz {state.global_positioner_values["ending_azimuth_value"].get()} > {ttyf}
+        #                     echo scan set startelbeam {state.global_positioner_values["starting_el_value"].get()} > {ttyf}
+        #                     echo scan set endelbeam {state.global_positioner_values["ending_el_value"].get()} > {ttyf}
+        #                     echo scan set speed {state.global_positioner_values["speed_value"].get()} > {ttyf}
+        #                     echo scan set inc {state.global_positioner_values["increment_value"].get()} > {ttyf}
+        #                     echo scan set repeat {state.global_positioner_values["repeat_value"].get()} > {ttyf}
+        #                     echo scan set slipdetect {state.global_positioner_values["slip_detect_value"].get()} > {ttyf}
+        #                     echo scan start > {ttyf}\n
+        #                     """)
+
         global KILL_RUN
         KILL_RUN = False
         #TODO IF START SCAN FAILS, reenable buttons
         #TRACKING ERROR WARNING
         #FAILING DUE TO TRACKING ERROR! Run 'scan rehome'
+
+        # TODO INPUT Check DEALING WITH NEGATIVE/WRAPAROUND VALUES
         if self.input_check() == 1:
             return 1
 
@@ -438,18 +459,18 @@ class CommandFrame(customtkinter.CTkFrame):
         time.sleep(0.1)
 
         channel.send(f"""
-                    stty -F {ttyf} 115200 raw -hupcl -onlcr -echo
-                    echo scan mode {state.positioner_mode_value} > {ttyf}
-                    echo scan set startaz {state.starting_azimuth_value} > {ttyf}
-                    echo scan set endaz {state.ending_azimuth_value} > {ttyf}
-                    echo scan set startelbeam {state.starting_el_value} > {ttyf}
-                    echo scan set endelbeam {state.ending_el_value} > {ttyf}
-                    echo scan set speed {state.speed_value} > {ttyf}
-                    echo scan set inc {state.increment_value} > {ttyf}
-                    echo scan set repeat {state.repeat_value} > {ttyf}
-                    echo scan set slipdetect {state.slip_detect_value} > {ttyf}
-                    echo scan start > {ttyf}\n
-        #             """)
+                        stty -F {ttyf} 115200 raw -hupcl -onlcr -echo
+                        echo scan mode {state.global_positioner_values["positioner_mode_value"].get()} > {ttyf}
+                        echo scan set startaz {state.global_positioner_values["starting_azimuth_value"].get()} > {ttyf}
+                        echo scan set endaz {state.global_positioner_values["ending_azimuth_value"].get()} > {ttyf}
+                        echo scan set startelbeam {state.global_positioner_values["starting_el_value"].get()} > {ttyf}
+                        echo scan set endelbeam {state.global_positioner_values["ending_el_value"].get()} > {ttyf}
+                        echo scan set speed {state.global_positioner_values["speed_value"].get()} > {ttyf}
+                        echo scan set inc {state.global_positioner_values["increment_value"].get()} > {ttyf}
+                        echo scan set repeat {state.global_positioner_values["repeat_value"].get()} > {ttyf}
+                        echo scan set slipdetect {state.global_positioner_values["slip_detect_value"].get()} > {ttyf}
+                        echo scan start > {ttyf}\n
+                    """)
         start_successful = False
         #TODO CHECK FOR CONFIRMATION
         #OK Starting {state.positioner_mode_value} scan
@@ -482,7 +503,7 @@ class CommandFrame(customtkinter.CTkFrame):
             self.start_thread(self.continuous_output)
             self.button_mode("disabled")
             self.input_frame.positioner_status_label.configure(
-                text=f"Running {state.positioner_mode_value} on {state.radar_choice.get()}", fg_color="green",
+                text=f"Running {state.global_positioner_values["positioner_mode_value"].get()} on {state.radar_choice.get()}", fg_color="green",
                 text_color="white")
         else:
             self.input_frame.positioner_status_label.configure(

@@ -344,9 +344,11 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.status_entry.configure(font=("Arial", 14))
 
     def start_heatmap_fpga_and_csv_threads(self):
-        self.update_textboxes()
-        self.start_csv_files_thread()
-        self.start_threading(self.heat_map_fpga)
+        code = self.start_threading(self.heat_map_fpga)
+        if code != 1:
+            self.update_textboxes()
+            self.start_csv_files_thread()
+
 
 
     def start_csv_files_thread(self):
@@ -389,17 +391,25 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         # self.raw_csv_thread.start()
 
         try:
-            azDelta = float(state.ending_azimuth_value) - float(state.starting_azimuth_value)
-            elDelta = float(state.ending_el_value) - float(state.starting_el_value)
-            azDeegPerS = 360.0 / float(state.speed_value)
-            elDegPerStep = float(state.increment_value) * 2.0
+            # azDelta = float(state.ending_azimuth_value.get()) - float(state.starting_azimuth_value)
+            # elDelta = float(state.ending_el_value) - float(state.starting_el_value)
+            # azDeegPerS = 360.0 / float(state.speed_value)
+            # elDegPerStep = float(state.increment_value) * 2.0
+            # #REMOVE the 2.0 from expected_Q_value calculation
+            # expected_Q_Value = int((azDelta / azDeegPerS) * (elDelta / elDegPerStep) * self.dash_capital_S_var.get() * 1.2)
+            # state.expected_Q_VALUE_VALUE = expected_Q_Value
+            azDelta = float(state.global_positioner_values["ending_azimuth_value"].get()) - float(state.global_positioner_values["starting_azimuth_value"].get())
+            elDelta = float(state.global_positioner_values["ending_el_value"].get()) - float(state.global_positioner_values["starting_el_value"].get())
+            azDeegPerS = 360.0 / float(state.global_positioner_values["speed_value"].get())
+            elDegPerStep = float(state.global_positioner_values["increment_value"].get()) * 2.0
             #REMOVE the 2.0 from expected_Q_value calculation
             expected_Q_Value = int((azDelta / azDeegPerS) * (elDelta / elDegPerStep) * self.dash_capital_S_var.get() * 1.2)
             state.expected_Q_VALUE_VALUE = expected_Q_Value
 
-            print(self.dash_capital_S_var.get(), elDelta, azDeegPerS, elDegPerStep, expected_Q_Value)
+            print(f"Q VALUE CALCULATION DATA: {self.dash_capital_S_var.get(),azDelta, elDelta, azDeegPerS, elDegPerStep, expected_Q_Value}")
         except:
-            pass
+            self.status_var.set("Check Positioner Inputs")
+            return 1
         print(f"EXPECTED Q VALUE: {state.expected_Q_VALUE_VALUE}")
         client, channel = self.fl_network_mode()
         # client, channel = self.alex_network_mode()
@@ -848,10 +858,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                 self.current_radar_value = value
         print(f"INSIDE FLORIDA {self.current_radar_value}")
         print(funct.__name__)
-        if self.current_radar_value == "--------" or self.current_radar_value is None:
+        if self.current_radar_value == "--------" or self.current_radar_value is None or self.current_radar_value == "Select A Radar":
             self.status_var.set("Please Select A Radar")
             self.status_entry.configure(fg_color="yellow", text_color="Black")
-            return
+            return 1
         else:
             if funct.__name__ == "continuous_waveform" or funct.__name__ == "standard_60_waveform":
                 thread = threading.Thread(
@@ -871,6 +881,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                     thread.start()
                 else:
                     self.status_var.set("Check Inputs")
+                    return 1
 
     # def alex_network_mode(self):
     #     self.curent_radar = self.radar_dict[self.radar_selected.get()]
@@ -1620,7 +1631,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.command_list_label.grid_remove()
 
     def check_inputs(self, mode):
-        print(state.starting_azimuth_value)
+        print(state.global_positioner_values["starting_azimuth_value"].get())
         try:
             print(
                 f"-w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -S {self.dash_capital_S_var.get()} -8 {int(self.dash_eight_var.get())} -9 {int(self.dash_nine_var.get())} -X -D {self.dash_capital_D_var.get()}")
@@ -1628,7 +1639,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             input_warning = messagebox.showwarning("Warning", "Inputs entered incorrectly.")
             return 1
         if mode == "heat_map_fpga":
-            if state.starting_azimuth_value == "Start Az" or state.ending_azimuth_value == "End Az" or state.starting_el_value == "Start ElBeam" or state.ending_el_value == "End ElBeam":
+            if state.global_positioner_values["starting_azimuth_value"].get() == "Start Az" or state.global_positioner_values["ending_azimuth_value"].get() == "End Az" or state. global_positioner_values["starting_el_value"].get() == "Start ElBeam" or state.global_positioner_values["ending_el_value"].get() == "End ElBeam":
                 input_warning = messagebox.showwarning("Warning",
                                                        f"Please enter values in the Positioner tab first.")
                 return 1
@@ -1706,6 +1717,15 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.dash_capital_C_var.set(0.1)
         self.dash_eight_var.set(200)
         self.dash_nine_var.set(1000)
+        state.global_positioner_values["starting_azimuth_value"].set("0.0")
+        state.global_positioner_values["ending_azimuth_value"].set("360")
+        state.global_positioner_values["starting_el_value"].set("45")
+        state.global_positioner_values["ending_el_value"].set("0.0")
+        state.global_positioner_values["speed_value"].set("12.0")
+        state.global_positioner_values["increment_value"].set("1.5")
+        state.global_positioner_values["repeat_value"].set("1")
+        state.global_positioner_values["positioner_mode_value"].set("ppi")
+
 
         fig = graph_2.plotting(0, 0.0, 60, -0.5, 0.5)
         self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
