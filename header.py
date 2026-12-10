@@ -8,6 +8,7 @@ import paramiko
 import threading
 import time
 import nmap
+import string
 
 import customtkinter
 
@@ -52,6 +53,9 @@ class HeaderFrame(customtkinter.CTkFrame):
 
         self.network_switch = NetworkSwitch(self, label_a="Wifi", label_b="Ethernet", command=self.on_switch_toggle)
         self.network_switch.pack(side="right", padx=50, pady=10, anchor="s")
+
+        #TODO SET UP FOR IMPROVED RADAR INFO STORAGE
+        self.radar_map = {}
 
 
     def create_ssh_client(self):
@@ -112,9 +116,10 @@ class HeaderFrame(customtkinter.CTkFrame):
 
 
     def find_other_radars(self):
-        #TODO remove okay, re
+
         self.create_popup()
-        #state.radars_found.update_dict({"sq-radar-4": "192.168.69.188"})
+        # TODO USED FOR TESTING ONLY
+        # state.radars_found.update_dict({"sq-radar-4": "192.168.69.188"})
         nmap_result = None
         nm = nmap.PortScanner()
         # host_ip = os.environ.get("HOST_IP")
@@ -141,6 +146,18 @@ class HeaderFrame(customtkinter.CTkFrame):
                 client.connect(hostname=f"{host}", username=f"{os.environ.get('CONNECTION_USERNAME')}", password=f"{os.environ.get('CONNECTION_PASSWORD')}", look_for_keys=False, allow_agent=False, timeout=3, auth_timeout=5)
                 stdin, stdout, stderr = client.exec_command("hostname")
                 radar_hostname = stdout.read().decode("utf-8")
+                #TODO THE FOLLOWING TO CHECK FOR LISTED AZIMUTHOFFSET
+                time.sleep(0.01)
+                try:
+                    stdin, stdout, stderr = client.exec_command(f"cat /home/sq/sq/ssh-real/configs/SampleConfiguration.json | grep AzimuthOffset")
+                    output = stdout.read().decode("utf-8")
+                    if "AzimuthOffset" in output:
+                        radar_azimuth_offset = float(output.replace('"AzimuthOffset": ', "")
+                                                .strip(string.punctuation))
+                        print(radar_azimuth_offset)
+                except Exception as e:
+                    print(f"ERROR Grabbing Az OFFSET: {e}")
+
                 client.close()
                 #self.update_radar_pulldown(host, radar_hostname.strip())
                 state.radars_found.update_dict({radar_hostname.strip(): host})
