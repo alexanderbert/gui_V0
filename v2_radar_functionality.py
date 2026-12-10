@@ -21,6 +21,7 @@ from pathlib import Path
 from scipy.interpolate import griddata
 import customtkinter
 from PIL import Image, ImageTk
+from scp import SCPClient
 
 import timing_graph_gen
 
@@ -37,6 +38,9 @@ dir_path = Path("./captureMode")
 dir_path.mkdir(parents=True, exist_ok=True)
 
 dir_path = Path("./generatedHeatmaps")
+dir_path.mkdir(parents=True, exist_ok=True)
+
+dir_path = Path("./kickbackTests")
 dir_path.mkdir(parents=True, exist_ok=True)
 
 if getattr(sys, 'frozen', False):
@@ -347,7 +351,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         code = self.start_threading(self.heat_map_fpga)
         if code != 1:
             self.update_textboxes()
-            self.start_csv_files_thread(fpga_run_type)
+            timestamp = self.start_csv_files_thread(fpga_run_type)
 
 
 
@@ -368,6 +372,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         self.csv_thread.start()
         self.raw_csv_thread.start()
+        return self.timestamp
 
     def heat_map_fpga(self):
         if_run_failure = False
@@ -606,6 +611,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.capture_packets_button.configure(state="normal")
             self.run_heatmap_fpga_button.configure(state="normal")
             self.latest_values = None
+            self.timestamp = None
             self.az_var.set("")
             self.el_var.set("")
             self.x_power_var.set("")
@@ -1648,7 +1654,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                 return 1
         return 0
 
-    def kickback_test(self, fpga_command):
+    def kickback_test(self, fpga_command, timestamp):
+
         global is_fpga_running
         is_fpga_running = True
         if_run_failure = False
@@ -1658,7 +1665,6 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         ## CONNECT TO RADAR
         print(f"inside KICKBACKTEST WITH {fpga_command}")
         self.current_radar_key = state.radar_choice.get()
-        print(self.current_radar_key)
         client, channel = self.fl_network_mode()
 
         #CLEAR GUI OF UNNECESARY STUFF
@@ -1827,6 +1833,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         finally:
             is_fpga_running = False
+
+            client = self.grab_and_rename_kickback_file(client,self.current_radar_key, timestamp)
             if channel is not None:
                 try:
                     channel.send("^S\n")
@@ -1916,6 +1924,20 @@ class RadarFunctionality2(customtkinter.CTkFrame):
     def default_settings(self):
         self.run_heatmap_fpga_button.configure(text="Collect Heatmap Data",
                                                                command=lambda:self.start_heatmap_fpga_and_csv_threads("heatmap"))
+    def grab_and_rename_kickback_file(self, client, radar_name, timestamp):
+        try:
+            with SCPClient(client.get_transport()) as scp:
+                scp.get(f"/tmp/log.kb", "./kickbackTests/")
+        except Exception as e:
+            print(f"An error has occurred: {e}")
+
+        try:
+            file_path = Path("./kickbackTests/log.kb")
+            file_path.rename(f"./kickbackTests/kickback_{radar_name}_{timestamp}.kb")
+        except Exception as e:
+            print(f"An error has occurred: {e}")
+
+        return client
 
     def kickback_settings(self):
         #b s w e g
@@ -1953,11 +1975,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
 
     def kickback_test_thread(self, fpga_run_type, command):
-        self.kickback_test(command)
-        #TODO RUN THESE INSTEAD
-        # print(f"KICKBACK TEST {command}")
-        # self.start_csv_files_thread(fpga_run_type)
-        # self.start_threading(self.kickback_test, command)
+        # TODO RUN THESE INSTEAD
+        print(f"KICKBACK TEST {command}")
+        timestamp = self.start_csv_files_thread(fpga_run_type)
+        self.start_threading(self.kickback_test, (command, timestamp))
 
 
 
