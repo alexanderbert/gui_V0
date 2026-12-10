@@ -176,7 +176,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         # self.run_heatmap_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Collect Heatmap Data",
         #                                                        command=lambda: self.start_threading(self.heat_map_fpga))
         self.run_heatmap_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Collect Heatmap Data",
-                                                               command=lambda:self.start_heatmap_fpga_and_csv_threads())
+                                                               command=lambda:self.start_heatmap_fpga_and_csv_threads("heatmap"))
         self.run_heatmap_fpga_button.grid(row=0, column=0)
         self.run_heatmap_fpga_button.configure(width=200, font=("Arial", 14))
         #
@@ -255,10 +255,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         return client
 
-    def csv_writer_worker(self, timestamp, radar_selected):
+    def csv_writer_worker(self, timestamp, radar_selected, fpga_run_type):
         filename = os.path.join(
             application_path,
-            f"{radar_selected}_heatmap_{timestamp}.csv"
+            f"{radar_selected}_{fpga_run_type}_{timestamp}.csv"
         )
 
         try:
@@ -296,12 +296,12 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             print(f"CSV writer error: {e}")
             raise
 
-    def raw_csv_writer_worker(self, timestamp, radar_selected):
+    def raw_csv_writer_worker(self, timestamp, radar_selected, fpga_run_type):
         # timestamp = datetime.now().strftime("%m%d_%H%M%S")
 
         filename = os.path.join(
             application_path,
-            f"{radar_selected}_RAW_OUTPUT_{timestamp}.csv"
+            f"{radar_selected}_{fpga_run_type}RAW_OUTPUT_{timestamp}.csv"
         )
         with open(
                 filename,
@@ -343,26 +343,26 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.status_entry.grid(column=1, row=0, pady=10, sticky="w")
         self.status_entry.configure(font=("Arial", 14))
 
-    def start_heatmap_fpga_and_csv_threads(self):
+    def start_heatmap_fpga_and_csv_threads(self, fpga_run_type):
         code = self.start_threading(self.heat_map_fpga)
         if code != 1:
             self.update_textboxes()
-            self.start_csv_files_thread()
+            self.start_csv_files_thread(fpga_run_type)
 
 
 
-    def start_csv_files_thread(self):
+    def start_csv_files_thread(self, fpga_run_type):
         self.timestamp = datetime.now().strftime("%m%d_%H%M%S")
         self.current_radar_key = state.radar_choice.get()
 
         self.csv_thread = threading.Thread(
             target=self.csv_writer_worker,
-            args=(self.timestamp, self.current_radar_key),
+            args=(self.timestamp, self.current_radar_key, fpga_run_type),
             daemon=True
         )
         self.raw_csv_thread = threading.Thread(
             target=self.raw_csv_writer_worker,
-            args=(self.timestamp,self.current_radar_key),
+            args=(self.timestamp,self.current_radar_key, fpga_run_type),
             daemon=True
         )
 
@@ -1772,7 +1772,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.timing_canvas.draw()
         self.timing_canvas.get_tk_widget().grid(column=0, row=0)
 
-        self.run_heatmap_fpga_button.configure(text="KICKBACK TEST", command = lambda: self.kickback_test())
+        self.run_heatmap_fpga_button.configure(text="KICKBACK TEST", command = lambda: self.kickback_test_thread())
 
     def radar_checkout_settings(self):
         #./fpgaStream -S 1250 -D 250 -w 61.0 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.1 -u
@@ -1797,8 +1797,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
 
 
-    def kickback_test(self):
+    def kickback_test_thread(self):
         print("KICKBACK TEST")
+
+
     def ballon_0_8_pulse(self):
         self.destroy_existing_timing_graph()
         self.fpga_command_string = "./fpgaStream -S 800 -D 200 -w 0.15 -s 0.75 -e 0.30 -b 1.15 -g 0.25 -y 6.25 -V 2.0 -C 0.1 -u"
