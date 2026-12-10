@@ -31,6 +31,79 @@ class Initial_Check(customtkinter.CTkFrame):
         self.usb_check_button = customtkinter.CTkButton(self.button_frame, width=150, text="USB Check", command = lambda: self.run_usb_check())
         self.usb_check_button.grid(column=0, row=0, sticky="ew")
 
+        self.set_channel_button = customtkinter.CTkButton(self.button_frame, width=150, text="Set Channel", command = lambda:self.set_channel())
+        self.set_channel_button.grid(column=0, row=1, sticky="ew")
+
+        self.set_sqlo_button = customtkinter.CTkButton(self.button_frame, width=150, text="Set SQLO", command = lambda:self.set_SQLO())
+        self.set_channel_button.grid(column=0, row=2, sticky="ew")
+
+    def set_SQLO(self):
+        print("SETTING SQLO")
+        self.command = f"sudo bash sq/stormquant-beta/scripts/sqlo.sh"
+
+        self.current_radar_key = state.radar_choice.get()
+        for key, value in state.radars_found.get_dict().items():
+            if key == self.current_radar_key:
+                self.current_radar_value = value
+
+        try:
+            client, channel = self.fl_network_mode()
+        except:
+            print("CONNECTION ERROR")
+            self.usb_check_output_textbox.configure(state="normal")
+            self.usb_check_output_textbox.delete("0.0", "end")
+            self.usb_check_output_textbox.insert("0.0", "CONNECTION ERROR: You must select a Radar")
+            self.usb_check_output_textbox.configure(state="disabled")
+            return 1
+        self.usb_check_output_textbox.configure(state="normal")
+        self.usb_check_output_textbox.delete("0.0", "end")
+        self.usb_check_output_textbox.insert("0.0", "Setting SQLO")
+        channel.send(self.command)
+        output = ""
+        while channel.exit_status_ready() is False:
+            if channel.recv_ready():
+                data = channel.recv(2048).decode()
+                output += data
+                print(repr(data))
+                self.usb_check_output_textbox.insert("0.0", output)
+            time.sleep(.1)
+
+        self.command = None
+
+    def set_channel(self):
+        channel_number = 3
+        print(f"SETTING CHANNEL {channel_number}")
+        self.command = f"sudo bash sq/stormquant-beta/scripts/minstart.sh {channel_number}"
+        self.current_radar_key = state.radar_choice.get()
+        for key, value in state.radars_found.get_dict().items():
+            if key == self.current_radar_key:
+                self.current_radar_value = value
+        self.usb_check_output_textbox.configure(state="normal")
+        self.usb_check_output_textbox.delete("0.0", "end")
+        self.usb_check_output_textbox.insert("0.0", f"Setting Channel {channel_number}")
+        try:
+            client, channel = self.fl_network_mode()
+        except:
+            print("CONNECTION ERROR")
+            self.usb_check_output_textbox.configure(state="normal")
+            self.usb_check_output_textbox.delete("0.0", "end")
+            self.usb_check_output_textbox.insert("0.0", "CONNECTION ERROR: You must select a Radar")
+            self.usb_check_output_textbox.configure(state="disabled")
+            return 1
+        # stdin, stdout, stderr = client.exec_command(self.command)
+        channel.send(self.command)
+        #self.usb_check_output_textbox.insert("0.0",f"{stdout.read().decode()}")
+        output = ""
+        while channel.exit_status_ready() is False:
+            if channel.recv_ready():
+                data = channel.recv(2048).decode()
+                output += data
+                print(repr(data))
+                self.usb_check_output_textbox.insert("0.0", output)
+            time.sleep(.1)
+
+        self.command = None
+
 
     def run_usb_check(self):
         self.current_radar_key = state.radar_choice.get()
