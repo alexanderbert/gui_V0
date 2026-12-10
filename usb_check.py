@@ -34,10 +34,11 @@ class Initial_Check(customtkinter.CTkFrame):
         self.set_channel_button = customtkinter.CTkButton(self.button_frame, width=150, text="Set Channel", command = lambda:self.set_channel())
         self.set_channel_button.grid(column=0, row=1, sticky="ew")
 
-        self.set_sqlo_button = customtkinter.CTkButton(self.button_frame, width=150, text="Set SQLO", command = lambda:self.set_SQLO())
-        self.set_channel_button.grid(column=0, row=2, sticky="ew")
+        self.set_sqlo_button = customtkinter.CTkButton(self.button_frame, width=150, text="Set SQLO", command = lambda:self.set_sqlo())
+        self.set_sqlo_button.grid(column=0, row=2, sticky="ew")
 
-    def set_SQLO(self):
+
+    def set_sqlo(self):
         print("SETTING SQLO")
         self.command = f"sudo bash sq/stormquant-beta/scripts/sqlo.sh"
 
