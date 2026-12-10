@@ -22,7 +22,7 @@ from scipy.interpolate import griddata
 import customtkinter
 from PIL import Image, ImageTk
 
-import graph_2
+import timing_graph_gen
 
 from power_toggle import PowerSwitch
 import state
@@ -1648,6 +1648,48 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                 return 1
         return 0
 
+    def kickback_sequence_initialization(self):
+        ### Grab selected Radar
+        ### SELECT KICKBACK FROM DROPDOWN
+
+        ## CONNECT TO RADAR
+        client, channel = self.fl_network_mode()
+
+        ## REMOVE OLD REV_TUNNEL
+            ### ps auxfww | grep {selected_radar}
+            ### sudo kill -9 all processes with user {selected_radar}
+
+        ### IF NECESSARY?? sudo systemctl disable radar.service
+            ### powercycle
+            ### repeat?
+        path = 'sq/stormquant-beta/scripts/'
+        stdin, stdout,stderr = client.exec_command(f"sudo bash {path}minstart.sh 3")
+        ### IF ERROR???: sudo python3 init-ng.py -c 3
+        ### IF USB ERROR???: sudo bash chanstart.sh 3
+
+        stdin, stdout, stderr = client.exec_command(f"{path}sqlo.py")
+
+        stdin, stdout, stderr = client.exec_command(f"{path}siggen-program-cw-60.sh")
+
+        kickback_fpga_command = "./fpgaStream -S 300 -D 10 -3 -d -X -N -F -W 10 -B -w 60 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.10 -u -8 200 -9 1000 | tee /tmp/kb.log"
+
+        ## READ THE FPGA DATA ON THIS SCREEN?
+        ## START POSITIONER SCAN
+        # RUN APPROX 18m? give user full control of stop or stop based on time?
+        #STOP POSITIONER SCAN
+        #STOP FPGA
+
+        ## Mv kb.log ~/{filename}
+        # kickback-B#-R#-C#-{parabolic type}-{distance setting}-{attenuation}-{yyyymmdd}.log
+            # E.g. kickback-B6-R5-C3-parabolic_umbrella-16.0in-65-20260722.log
+            # Bat6 - B6
+            # Radar5 - R5
+            # LO Channel 3 - C3
+        ## SEND TO COMPUTER? OR TO JAKES SERVER?
+        ## PING JAKE
+
+
+
     def image_viewer(self):
         # self.hide_initial_i_o()
         # self.status_entry.grid_remove()
@@ -1691,12 +1733,6 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         else:
             print("ERROR IN DROPDOWN")
 
-    # def resource_path(relative_path):
-    #     try:
-    #         base_path = sys._MEIPASS2
-    #     except Exception:
-    #         base_path = os.path.abspath(".")
-
     # def pulse_image(self):
     #     return "practice_pulse.png"
 
@@ -1727,7 +1763,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         state.global_positioner_values["positioner_mode_value"].set("ppi")
 
 
-        fig = graph_2.plotting(0, 0.0, 60, -0.5, 0.5)
+        fig = timing_graph_gen.plotting(0, 0.0, 60, -0.5, 0.5)
         self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
         self.timing_canvas.draw()
         self.timing_canvas.get_tk_widget().grid(column=0, row=0)
@@ -1747,7 +1783,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.dash_capital_V_var.set(6.3)
         self.dash_capital_C_var.set(0.1)
 
-        fig = graph_2.plotting(1, 0.0, 61, -0.5, 0.5)
+        fig = timing_graph_gen.plotting(1, 0.0, 61, -0.5, 0.5)
         self.timing_canvas = FigureCanvasTkAgg(fig,self.timing_image_frame)
         self.timing_canvas.draw()
         self.timing_canvas.get_tk_widget().grid(column=0, row=0)
@@ -1820,7 +1856,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
 
     def create_timing_fig(self, b,s,w,e,g):
-        fig = graph_2.plotting(b, s, w, e, g)
+        fig = timing_graph_gen.plotting(b, s, w, e, g)
         if fig is False:
             self.status_var.set("CHECK INPUTS")
         else:
