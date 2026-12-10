@@ -1648,45 +1648,222 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                 return 1
         return 0
 
-    def kickback_sequence_initialization(self):
+    def kickback_test(self, fpga_command):
+        global is_fpga_running
+        is_fpga_running = True
+        if_run_failure = False
         ### Grab selected Radar
         ### SELECT KICKBACK FROM DROPDOWN
 
         ## CONNECT TO RADAR
+        print(f"inside KICKBACKTEST WITH {fpga_command}")
+        self.current_radar_key = state.radar_choice.get()
+        print(self.current_radar_key)
         client, channel = self.fl_network_mode()
 
-        ## REMOVE OLD REV_TUNNEL
-            ### ps auxfww | grep {selected_radar}
-            ### sudo kill -9 all processes with user {selected_radar}
+        #CLEAR GUI OF UNNECESARY STUFF
+        self.hide_initial_i_o()
+        self.create_heatmap_button.grid_remove()
+        self.display_fpga_output()
 
-        ### IF NECESSARY?? sudo systemctl disable radar.service
-            ### powercycle
-            ### repeat?
-        path = 'sq/stormquant-beta/scripts/'
-        stdin, stdout,stderr = client.exec_command(f"sudo bash {path}minstart.sh 3")
-        ### IF ERROR???: sudo python3 init-ng.py -c 3
-        ### IF USB ERROR???: sudo bash chanstart.sh 3
+        self.status_var.set("Starting KICKBACK")
+        self.status_entry.configure(fg_color="green", text_color = "black")
+        # ## REMOVE OLD REV_TUNNEL
+        #     ### ps auxfww | grep {selected_radar}
+        #     ### sudo kill -9 all processes with user {selected_radar}
+        #
+        # ### IF NECESSARY?? sudo systemctl disable radar.service
+        #     ### powercycle
+        #     ### repeat?
+        # path = 'sq/stormquant-beta/scripts/'
+        # stdin, stdout,stderr = client.exec_command(f"sudo bash {path}minstart.sh 3")
+        # ### IF ERROR???: sudo python3 init-ng.py -c 3
+        # ### IF USB ERROR???: sudo bash chanstart.sh 3
+        #
+        # stdin, stdout, stderr = client.exec_command(f"{path}sqlo.py")
+        #
+        # stdin, stdout, stderr = client.exec_command(f"{path}siggen-program-cw-60.sh")
+        #
+        # kickback_fpga_command = "./fpgaStream -S 300 -D 10 -3 -d -X -N -F -W 10 -B -w 60 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.10 -u -8 200 -9 1000 | tee /tmp/kb.log"
+        #
+        # ## READ THE FPGA DATA ON THIS SCREEN?
+        # ## START POSITIONER SCAN
+        # # RUN APPROX 18m? give user full control of stop or stop based on time?
+        # #STOP POSITIONER SCAN
+        # #STOP FPGA
+        #
+        # ## Mv kb.log ~/{filename}
+        # # kickback-B#-R#-C#-{parabolic type}-{distance setting}-{attenuation}-{yyyymmdd}.log
+        #     # E.g. kickback-B6-R5-C3-parabolic_umbrella-16.0in-65-20260722.log
+        #     # Bat6 - B6
+        #     # Radar5 - R5
+        #     # LO Channel 3 - C3
+        # ## SEND TO COMPUTER? OR TO JAKES SERVER?
+        # ## PING JAKE
+        try:
+            channel.send(f"cd {os.environ['FPGAPATH']}\n")
+            print(f"sent: cd {os.environ['FPGAPATH']}")
+            time.sleep(.2)
+            # 10/2
+            channel.send(
+                f"""{fpga_command}\n""")
+            time.sleep(.2)
+            print(f"FPGA RUNNING STATE: {is_fpga_running}")
+            stdin, stdout,stderr = client.exec_command("pgrep -n fpgaStream")
+            self.CURRENT_FPGA_PID = stdout.read().decode('utf-8').strip()
+            print(self.CURRENT_FPGA_PID)
 
-        stdin, stdout, stderr = client.exec_command(f"{path}sqlo.py")
 
-        stdin, stdout, stderr = client.exec_command(f"{path}siggen-program-cw-60.sh")
+        except:
+            pass
+        buffer = ""
 
-        kickback_fpga_command = "./fpgaStream -S 300 -D 10 -3 -d -X -N -F -W 10 -B -w 60 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.10 -u -8 200 -9 1000 | tee /tmp/kb.log"
+        # regex accounts for zeros
+        position_pattern = re.compile(
+            r"position:\s*(?P<az>[+-]?\d+(?:\.\d+)?)\s+azimuth,\s*"
+            r"[+-]?\d+(?:\.\d+)?,\s*plate,\s*"
+            r"(?P<el>[+-]?\d+(?:\.\d+)?)\s+altitude"
+        )
 
-        ## READ THE FPGA DATA ON THIS SCREEN?
-        ## START POSITIONER SCAN
-        # RUN APPROX 18m? give user full control of stop or stop based on time?
-        #STOP POSITIONER SCAN
-        #STOP FPGA
+        # power_pattern = re.compile(
+        #     r"X power:\s*(?P<xPow>[+-]?\d+\.\d+).*?"
+        #     r"Y power:\s*(?P<yPow>[+-]?\d+\.\d+)"
+        #     r"num:\s*(?P<num>\d+),"
+        # )
+        power_pattern = re.compile(
+            r"X power:\s*(?P<xPow>[+-]?\d+\.\d+).*?"
+            r"Y power:\s*(?P<yPow>[+-]?\d+\.\d+).*?"
+            r"num:\s*(?P<num>\d+),"
+        )
 
-        ## Mv kb.log ~/{filename}
-        # kickback-B#-R#-C#-{parabolic type}-{distance setting}-{attenuation}-{yyyymmdd}.log
-            # E.g. kickback-B6-R5-C3-parabolic_umbrella-16.0in-65-20260722.log
-            # Bat6 - B6
-            # Radar5 - R5
-            # LO Channel 3 - C3
-        ## SEND TO COMPUTER? OR TO JAKES SERVER?
-        ## PING JAKE
+        failure_pattern = re.compile(
+            r"failure", re.IGNORECASE
+        )
+
+        max_buffer_length = 0
+
+        try:
+            last_position = None
+
+            self.after(0, lambda: [
+                self.status_var.set("KICKBACK RUNNING"),
+                self.run_heatmap_fpga_button.configure(state="disabled"),
+                self.capture_packets_button.configure(state="disabled")
+            ])
+            while channel.active and is_fpga_running:
+
+                if channel.recv_ready():
+                    data = channel.recv(1024).decode("iso-8859-1")
+                    # TODO PRINT COMMAND TO VIEW DATA
+                    #print(repr(data))
+
+                    # PUTTING RAW DATA INTO RAW CSV
+                    self.raw_csv_queue.put(data)
+                    buffer += data
+
+                    if len(buffer) > max_buffer_length:
+                        max_buffer_length = len(buffer)
+                        print(f"New max buffer size: {max_buffer_length:,} characters")
+
+                    # print(repr(buffer))
+                    captured_match = re.search(r"Captured\s+(\d+)\s+packets\.", buffer)
+                    if captured_match:
+                        captured_count = int(captured_match.group(1))
+                        print(f"FPGA FINISHED: captured {captured_count} packets")
+                        is_fpga_running = False
+                        break
+
+                    failure_match = failure_pattern.search(buffer)
+                    if failure_match:
+                        print("FPGA FAILURE")
+                        print(data)
+                        is_fpga_running = False
+                        if_run_failure = True
+                        break
+
+                    while True:
+                        position_match = position_pattern.search(buffer)
+                        power_match = power_pattern.search(buffer)
+
+                        if position_match is None and power_match is None:
+                            break
+
+                        if position_match is not None and (
+                                power_match is None or position_match.start() < power_match.start()):
+                            last_position = position_match
+
+                            buffer = buffer[position_match.end():]
+                            continue
+
+                        if power_match is not None:
+                            if last_position is not None:
+                                az = float(last_position.group("az"))
+                                el = float(last_position.group("el"))
+                                x_power = float(power_match.group("xPow"))
+                                y_power = float(power_match.group("yPow"))
+                                num_value = int(power_match.group('num'))
+                                #TODO PROGRESSBAR
+
+                                self.latest_values = (az, el, x_power, y_power)
+                                self.csv_queue.put((az, el, x_power, y_power))
+
+                                last_position = None
+                            buffer = buffer[power_match.end():]
+                            continue
+                elif channel.recv_stderr_ready():
+                    print("FPGA FAILURE")
+                    err = channel.recv_stderr(1024).decode("iso-8859-1")
+                    print("STDERR:", err)
+                elif channel.exit_status_ready():
+                    print("Exit status:", channel.recv_exit_status())
+                else:
+                    time.sleep(0.005)
+
+
+        except Exception as e:
+            import traceback
+            print(f"ERROR DURING FPGASTREAM PROCESSING FOR KICKBACK: {e}")
+            traceback.print_exc()
+
+        finally:
+            is_fpga_running = False
+            if channel is not None:
+                try:
+                    channel.send("^S\n")
+                    channel.send("^C\n")
+                    channel.send("\x03")
+                    time.sleep(0.2)
+                except Exception as e:
+                    pass
+            if client is not None:
+                client.close()
+
+            self.csv_queue.put(None)
+            self.raw_csv_queue.put(None)
+
+            if self.csv_thread is not None:
+                self.csv_thread.join()
+            if self.raw_csv_thread is not None:
+                self.raw_csv_thread.join()
+
+            print("RUN FINISHED - in FINALLY OF heat_map_fpga")
+            if if_run_failure:
+                self.status_var.set("FPGA FAILURE")
+                self.status_entry.configure(fg_color="yellow", text_color="black")
+            else:
+                self.status_var.set("FINISHED")
+                self.status_entry.configure(fg_color="white", text_color="black")
+            # print(f"Maximum buffer size: {max_buffer_length:,} characters")
+            self.hide_fpga_output()
+            self.replace_initial_i_o()
+            self.create_heatmap_button.grid()
+            self.capture_packets_button.configure(state="normal")
+            self.run_heatmap_fpga_button.configure(state="normal")
+            self.latest_values = None
+            self.az_var.set("")
+            self.el_var.set("")
+            self.x_power_var.set("")
+            self.y_power_var.set("")
 
 
 
@@ -1738,7 +1915,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
     def default_settings(self):
         self.run_heatmap_fpga_button.configure(text="Collect Heatmap Data",
-                                                               command=lambda:self.start_heatmap_fpga_and_csv_threads())
+                                                               command=lambda:self.start_heatmap_fpga_and_csv_threads("heatmap"))
 
     def kickback_settings(self):
         #b s w e g
@@ -1772,7 +1949,17 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.timing_canvas.draw()
         self.timing_canvas.get_tk_widget().grid(column=0, row=0)
 
-        self.run_heatmap_fpga_button.configure(text="KICKBACK TEST", command = lambda: self.kickback_test_thread())
+        self.run_heatmap_fpga_button.configure(text="KICKBACK TEST", command = lambda: self.kickback_test_thread("kickback",self.fpga_command_string ))
+
+
+    def kickback_test_thread(self, fpga_run_type, command):
+        self.kickback_test(command)
+        #TODO RUN THESE INSTEAD
+        # print(f"KICKBACK TEST {command}")
+        # self.start_csv_files_thread(fpga_run_type)
+        # self.start_threading(self.kickback_test, command)
+
+
 
     def radar_checkout_settings(self):
         #./fpgaStream -S 1250 -D 250 -w 61.0 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.1 -u
@@ -1794,11 +1981,9 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.timing_canvas.draw()
         self.timing_canvas.get_tk_widget().grid(column=0, row=0)
 
+        self.run_heatmap_fpga_button.configure(text="Collect Heatmap Data",
+                                               command=lambda: self.start_heatmap_fpga_and_csv_threads("heatmap"))
 
-
-
-    def kickback_test_thread(self):
-        print("KICKBACK TEST")
 
 
     def ballon_0_8_pulse(self):
@@ -1823,6 +2008,9 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         # self.pulse_canvas = FigureCanvasTkAgg(fig, self.pulse_image_frame)
         # self.pulse_canvas.draw()
         # self.pulse_canvas.get_tk_widget().grid(column=0, row=0)
+
+        self.run_heatmap_fpga_button.configure(text="Collect Heatmap Data",
+                                               command=lambda: self.start_heatmap_fpga_and_csv_threads("heatmap"))
 
     def default_radar_checkout(self):
         #./fpgaStream -S 1250 -D 250 -w 61.0 -s 0.0 -e -0.5 -b 0 -g 0.5 -y 5.8 -V 6.3 -C 0.1 -u
