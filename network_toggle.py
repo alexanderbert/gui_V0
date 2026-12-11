@@ -85,16 +85,20 @@ class NetworkSwitch(tk.Frame):
 
         # Update text styles to highlight the active side
         if self.state:
-            self.lbl_a.config(font=("Helvetica", 12), fg="#faf7f7")
-            self.lbl_b.config(font=("Helvetica", 12, "bold"), fg="#333333")
+            # self.lbl_a.config(font=("Helvetica", 12), fg="#faf7f7")
+            # self.lbl_b.config(font=("Helvetica", 12, "bold"), fg="#333333")
+            self.lbl_a.config(font=("Helvetica", 12), fg="#333333")
+            self.lbl_b.config(font=("Helvetica", 12, "bold"), fg="#faf7f7")
             state.network_state = f"{os.environ.get('ETHERNET_IP')}"
             print(f"NETWORK STATE: {state.network_state}")
             # self.network_state.set("Wifi")
             # state.network_state = "Wifi"
             # print(state.network_state)
         else:
-            self.lbl_a.config(font=("Helvetica", 12, "bold"), fg="#333333")
-            self.lbl_b.config(font=("Helvetica", 12), fg="#faf7f7")
+            # self.lbl_a.config(font=("Helvetica", 12, "bold"), fg="#333333")
+            # self.lbl_b.config(font=("Helvetica", 12), fg="#faf7f7")
+            self.lbl_a.config(font=("Helvetica", 12, "bold"), fg="#faf7f7")
+            self.lbl_b.config(font=("Helvetica", 12), fg="#333333")
             state.network_state = f"{os.environ.get('HOST_IP')}"
             print(f"NETWORK STATE: {state.network_state}")
             # self.network_state.set("Ethernet")
