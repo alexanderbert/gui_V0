@@ -160,11 +160,11 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.timing_image_frame.grid_propagate(False)
 
         self.recalculate_timing_button = customtkinter.CTkButton(self.fpga_control_frame, text="Recalculate Timing", command = lambda: self.recalculate_timing())
-        self.recalculate_timing_button.grid(column=0, row=7)
+        self.recalculate_timing_button.grid(column=0, row=10)
         self.recalculate_timing_button.configure(width=200, font=("Arial", 14))
 
         self.destroy_timing_graph_button = customtkinter.CTkButton(self.fpga_control_frame, text="Close Timing Graph",command = lambda: self.destroy_existing_timing_graph())
-        self.destroy_timing_graph_button.grid(column=0, row=8)
+        self.destroy_timing_graph_button.grid(column=0, row=11)
         self.destroy_timing_graph_button.configure(width=200, font=("Arial", 14))
 
         self.toolbar_frame = customtkinter.CTkFrame(self.output_frame, height=20)
@@ -173,11 +173,24 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
 
         # infrastructure
+        self.fpga_run_label = customtkinter.CTkLabel(self.fpga_control_frame, text="FPGA", fg_color = "#2B2B2B", text_color = "#E5A93B")
+        self.fpga_run_label.grid(column=0, row=0, sticky='ew')
+        self.fpga_run_label.configure(font=("Arial", 14, "underline"))
+
+        self.basic_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Basic Run",
+                                                               command=lambda:self.start_threading(self.normal_fpga))
+        self.basic_fpga_button.grid(row=1, column=0)
+        self.basic_fpga_button.configure(width=200, font=("Arial", 14))
+
+        self.image_manipulation_label = customtkinter.CTkLabel(self.fpga_control_frame, text="Visualize", fg_color = "#2B2B2B", text_color = "#E5A93B")
+        self.image_manipulation_label.grid(column=0, row=5, sticky='ew')
+        self.image_manipulation_label.configure(font=("Arial", 14, "underline"))
+
         # self.run_heatmap_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Collect Heatmap Data",
         #                                                        command=lambda: self.start_threading(self.heat_map_fpga))
         self.run_heatmap_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Collect Heatmap Data",
                                                                command=lambda:self.start_heatmap_fpga_and_csv_threads())
-        self.run_heatmap_fpga_button.grid(row=0, column=0)
+        self.run_heatmap_fpga_button.grid(row=2, column=0)
         self.run_heatmap_fpga_button.configure(width=200, font=("Arial", 14))
         #
         # self.run_capture_fpga_button= tk.Button(self.fpga_control_frame, text="Capture FPGA", command=lambda:self.capture_fpga())
@@ -187,12 +200,12 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         # Dont need a stop button because the runs with self terminate
         self.abort_fpga_button = customtkinter.CTkButton(self.fpga_control_frame, text="Abort FPGA",
                                                          command=lambda: self.start_threading(self.kill_fpga))
-        self.abort_fpga_button.grid(column=0, row=2)
+        self.abort_fpga_button.grid(column=0, row=4)
         self.abort_fpga_button.configure(width=200, font=("Arial", 14))
 
         self.create_heatmap_button = customtkinter.CTkButton(self.fpga_control_frame, text="Draw Heatmap",
                                                              command=lambda: self.create_heatmap())
-        self.create_heatmap_button.grid(column=0, row=1)
+        self.create_heatmap_button.grid(column=0, row=6)
         self.create_heatmap_button.configure(width=200, font=("Arial", 14))
 
         self.capture_packets_button = customtkinter.CTkButton(self.fpga_control_frame, text="Capture Raw Packets",
@@ -202,10 +215,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.capture_packets_button.configure(width=200, font=("Arial", 14))
 
         self.power_switch = PowerSwitch(self.fpga_control_frame, label_a="X-Power", label_b="Y-Power")
-        self.power_switch.grid(column=0, row=4)
+        self.power_switch.grid(column=0, row=8)
 
         self.image_viewer_button = customtkinter.CTkButton(self.fpga_control_frame, text="Image Viewer", command=lambda: self.image_viewer())
-        self.image_viewer_button.grid(column=0, row=5)
+        self.image_viewer_button.grid(column=0, row=7)
         self.image_viewer_button.configure(width=200, font=("Arial", 14))
 
 
@@ -213,7 +226,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.pulse_control_combo_drop = customtkinter.CTkComboBox(self.fpga_control_frame, values=self.pulse_control_defaults, state="readonly",
                                                     command=self.set_initial_pulse_values)
         self.pulse_control_combo_drop.set(self.pulse_control_defaults[0])
-        self.pulse_control_combo_drop.grid(column=0, row=6)
+        self.pulse_control_combo_drop.grid(column=0, row=9)
         self.pulse_control_combo_drop.configure(width=200, font=("Arial", 20), dropdown_font=("Arial", 20), justify="center")
 
 
@@ -485,7 +498,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.after(0, lambda: [
                 self.status_var.set("RUNNING"),
                 self.run_heatmap_fpga_button.configure(state="disabled"),
-                self.capture_packets_button.configure(state="disabled")
+                self.capture_packets_button.configure(state="disabled"),
+                self.basic_fpga_button.configure(state="disabled")
             ])
             while channel.active and is_fpga_running:
 
@@ -605,6 +619,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.create_heatmap_button.grid()
             self.capture_packets_button.configure(state="normal")
             self.run_heatmap_fpga_button.configure(state="normal")
+            self.basic_fpga_button.configure(state="normal")
             self.latest_values = None
             self.az_var.set("")
             self.el_var.set("")
@@ -849,14 +864,14 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         # TODO THE FOLLOWING GETS THE RADAR SELECTED IN THE HEADER
         radar_choice = state.radar_choice.get()
         radar_dict = state.radars_found.get_dict()
-        print(f"INSIDE HEATMAP FPGA {radar_dict[radar_choice]}")
+        print(f"INSIDE START_THREADING {radar_dict[radar_choice]}")
 
         # check for fpga_heat_map vs abort and capture
         self.current_radar_key = state.radar_choice.get()
         for key, value in state.radars_found.get_dict().items():
             if key == self.current_radar_key:
                 self.current_radar_value = value
-        print(f"INSIDE FLORIDA {self.current_radar_value}")
+        print(f"INSIDE START_THREADING {self.current_radar_value}")
         print(funct.__name__)
         if self.current_radar_value == "--------" or self.current_radar_value is None or self.current_radar_value == "Select A Radar":
             self.status_var.set("Please Select A Radar")
@@ -969,6 +984,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.status_entry.grid_remove()
         self.run_heatmap_fpga_button.configure(state="disabled")
         self.capture_packets_button.configure(state="disabled")
+        self.basic_fpga_button.configure(state="disabled")
         azimuth_raw = []
         elevation_raw = []
         x_power_raw = []
@@ -992,6 +1008,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.heat_map_specific_show()
             self.run_heatmap_fpga_button.configure(state="normal")
             self.capture_packets_button.configure(state="normal")
+            self.basic_fpga_button.configure(state="normal")
             return
 
         with open(csv_file, "r", newline="") as file:
@@ -1016,6 +1033,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.heat_map_specific_show()
             self.run_heatmap_fpga_button.configure(state="normal")
             self.capture_packets_button.configure(state="normal")
+            self.basic_fpga_button.configure(state="normal")
             return
         azimuth = np.array(azimuth_raw)
         elevation = np.array(elevation_raw)
@@ -1040,6 +1058,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.heat_map_specific_show()
             self.run_heatmap_fpga_button.configure(state="normal")
             self.capture_packets_button.configure(state="normal")
+            self.basic_fpga_button.configure(state="normal")
             return 1
 
         # # NEW HEATMAP CREATION
@@ -1179,10 +1198,12 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         #self.canvas.get_tk_widget().grid(column=0, columnspan=2, row=0, sticky="nsew")
 
-        self.close_heatmap_button = customtkinter.CTkButton(self.fpga_control_frame, text="Close Heatmap",
-                                                            command=lambda: self.close_heatmap())
-        self.close_heatmap_button.grid(column=0, row=2)
-        self.close_heatmap_button.configure(width=200, font=("Arial", 14))
+        self.create_heatmap_button.configure(text="Close Heatmap", command=lambda: self.close_heatmap())
+
+        # self.close_heatmap_button = customtkinter.CTkButton(self.fpga_control_frame, text="Close Heatmap",
+        #                                                     command=lambda: self.close_heatmap())
+        # self.close_heatmap_button.grid(column=0, row=2)
+        # self.close_heatmap_button.configure(width=200, font=("Arial", 14))
         return self.canvas
 
     def create_power_jpg(self,csv_file, azimuth, elevation, power_selected, title):
@@ -1315,11 +1336,12 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.toolbar_frame.grid_remove()
 
         # Remove close button
-        if self.close_heatmap_button is not None:
-            self.close_heatmap_button.grid_remove()
-            self.create_heatmap_button.grid()
-
-            self.close_heatmap_button = None
+        # if self.close_heatmap_button is not None:
+        #     self.close_heatmap_button.grid_remove()
+        #     self.create_heatmap_button.grid()
+        #
+        #     self.close_heatmap_button = None
+        self.create_heatmap_button.configure(text="Create Heatmap", command=lambda: self.create_heatmap())
 
         self.replace_initial_i_o()
         self.heat_map_specific_show()
@@ -1331,6 +1353,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         # self.initial_output_frame()
         self.recalculate_timing_button.configure(state="normal")
         self.destroy_timing_graph_button.configure(state="normal")
+        self.basic_fpga_button.configure(state="normal")
 
     def remove_output_network_widgets(self):
         self.az_entry.grid_remove()
@@ -1366,7 +1389,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.dash_eight_label.grid()
         self.dash_nine_entry.grid()
         self.dash_nine_label.grid()
-        self.close_heatmap_button.grid_remove()
+        #self.close_heatmap_button.grid_remove()
         self.command_list_label.grid()
 
 
@@ -1465,21 +1488,21 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.dash_capital_C_var.set(0.1)
 
         self.wave_form_label = customtkinter.CTkLabel(self.fpga_control_frame, text="Wave Form Commands", fg_color = "#2B2B2B", text_color = "#E5A93B")
-        self.wave_form_label.grid(column=0, row=10, sticky='ew')
+        self.wave_form_label.grid(column=0, row=12, sticky='ew')
         self.wave_form_label.configure(font=("Arial", 14, "underline"))
 
         self.continuous_waveform_button = customtkinter.CTkButton(self.fpga_control_frame, width=10,
                                                                   text="Set Continuous Wave form",
                                                                   command=lambda: self.start_threading(
                                                                       self.continuous_waveform))
-        self.continuous_waveform_button.grid(column=0, row=11)
+        self.continuous_waveform_button.grid(column=0, row=13)
         self.continuous_waveform_button.configure(width=200, font=("Arial", 14))
 
         self.standard_60_waveform_button = customtkinter.CTkButton(self.fpga_control_frame, width=10,
                                                                    text="Set 60 Wave form",
                                                                    command=lambda: self.start_threading(
                                                                        self.standard_60_waveform))
-        self.standard_60_waveform_button.grid(column=0, row=12)
+        self.standard_60_waveform_button.grid(column=0, row=14)
         self.standard_60_waveform_button.configure(width=200, font=("Arial", 14))
 
     def continuous_waveform(self):
@@ -1547,7 +1570,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
     def heat_map_specific_hide(self):
         # TODO DOUBLE CHECK IF WORKING CORRECTLY
         self.abort_fpga_button.grid_remove()
-        self.create_heatmap_button.grid_remove()
+        #self.create_heatmap_button.grid_remove()
         self.status_label.grid_remove()
         self.status_entry.grid_remove()
 
@@ -1555,7 +1578,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         self.status_label.grid()
         self.status_entry.grid()
         self.abort_fpga_button.grid()
-        self.create_heatmap_button.grid()
+        #self.create_heatmap_button.grid()
 
     def replace_initial_i_o(self):
         self.dash_w_label.grid()
@@ -1638,7 +1661,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         except:
             input_warning = messagebox.showwarning("Warning", "Inputs entered incorrectly.")
             return 1
-        if mode == "heat_map_fpga":
+        if mode == "heat_map_fpga" or mode == "normal_fpga":
             if state.global_positioner_values["starting_azimuth_value"].get() == "Start Az" or state.global_positioner_values["ending_azimuth_value"].get() == "End Az" or state. global_positioner_values["starting_el_value"].get() == "Start ElBeam" or state.global_positioner_values["ending_el_value"].get() == "End ElBeam":
                 input_warning = messagebox.showwarning("Warning",
                                                        f"Please enter values in the Positioner tab first.")
@@ -1687,6 +1710,184 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             # LO Channel 3 - C3
         ## SEND TO COMPUTER? OR TO JAKES SERVER?
         ## PING JAKE
+
+    def normal_fpga(self):
+
+        global is_fpga_running
+        is_fpga_running = True
+        if_run_failure = False
+
+        self.current_radar_key = state.radar_choice.get()
+        client, channel = self.fl_network_mode()
+
+        #CLEAR GUI OF UNNECESARY STUFF
+        self.hide_initial_i_o()
+        self.create_heatmap_button.grid_remove()
+        self.display_fpga_output()
+
+        self.status_var.set("Starting NORMAL")
+        self.status_entry.configure(fg_color="green", text_color = "black")
+
+        try:
+            channel.send(f"cd {os.environ['FPGAPATH']}\n")
+            print(f"sent: cd {os.environ['FPGAPATH']}")
+            time.sleep(.2)
+            # 10/2
+            channel.send(
+                f"""./fpgaStream -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -S {self.dash_capital_S_var.get()} -8 {int(self.dash_eight_var.get())} -9 {int(self.dash_nine_var.get())} -X -D {self.dash_capital_D_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -u\n""")
+            time.sleep(.2)
+            print(f"FPGA RUNNING STATE: {is_fpga_running}")
+            stdin, stdout,stderr = client.exec_command("pgrep -n fpgaStream")
+            self.CURRENT_FPGA_PID = stdout.read().decode('utf-8').strip()
+            print(self.CURRENT_FPGA_PID)
+
+
+
+        except:
+            pass
+        buffer = ""
+
+        # regex accounts for zeros
+        position_pattern = re.compile(
+            r"position:\s*(?P<az>[+-]?\d+(?:\.\d+)?)\s+azimuth,\s*"
+            r"[+-]?\d+(?:\.\d+)?,\s*plate,\s*"
+            r"(?P<el>[+-]?\d+(?:\.\d+)?)\s+altitude"
+        )
+
+        # power_pattern = re.compile(
+        #     r"X power:\s*(?P<xPow>[+-]?\d+\.\d+).*?"
+        #     r"Y power:\s*(?P<yPow>[+-]?\d+\.\d+)"
+        #     r"num:\s*(?P<num>\d+),"
+        # )
+        power_pattern = re.compile(
+            r"X power:\s*(?P<xPow>[+-]?\d+\.\d+).*?"
+            r"Y power:\s*(?P<yPow>[+-]?\d+\.\d+).*?"
+            r"num:\s*(?P<num>\d+),"
+        )
+
+        failure_pattern = re.compile(
+            r"failure", re.IGNORECASE
+        )
+
+        max_buffer_length = 0
+
+        try:
+            last_position = None
+
+            self.after(0, lambda: [
+                self.status_var.set("Normal Run"),
+                self.run_heatmap_fpga_button.configure(state="disabled"),
+                self.capture_packets_button.configure(state="disabled"),
+                self.basic_fpga_button.configure(state="disabled")
+            ])
+            while channel.active and is_fpga_running:
+
+                if channel.recv_ready():
+                    data = channel.recv(1024).decode("iso-8859-1")
+                    # TODO PRINT COMMAND TO VIEW DATA
+                    #print(repr(data))
+
+                    # PUTTING RAW DATA INTO RAW CSV
+                    buffer += data
+
+                    if len(buffer) > max_buffer_length:
+                        max_buffer_length = len(buffer)
+                        print(f"New max buffer size: {max_buffer_length:,} characters")
+
+                    # print(repr(buffer))
+                    captured_match = re.search(r"Captured\s+(\d+)\s+packets\.", buffer)
+                    if captured_match:
+                        captured_count = int(captured_match.group(1))
+                        print(f"FPGA FINISHED: captured {captured_count} packets")
+                        is_fpga_running = False
+                        break
+
+                    failure_match = failure_pattern.search(buffer)
+                    if failure_match:
+                        print("FPGA FAILURE")
+                        print(data)
+                        is_fpga_running = False
+                        if_run_failure = True
+                        break
+
+                    while True:
+                        position_match = position_pattern.search(buffer)
+                        power_match = power_pattern.search(buffer)
+
+                        if position_match is None and power_match is None:
+                            break
+
+                        if position_match is not None and (
+                                power_match is None or position_match.start() < power_match.start()):
+                            last_position = position_match
+
+                            buffer = buffer[position_match.end():]
+                            continue
+
+                        if power_match is not None:
+                            if last_position is not None:
+                                az = float(last_position.group("az"))
+                                el = float(last_position.group("el"))
+                                x_power = float(power_match.group("xPow"))
+                                y_power = float(power_match.group("yPow"))
+                                num_value = int(power_match.group('num'))
+                                #TODO PROGRESSBAR
+
+                                self.latest_values = (az, el, x_power, y_power)
+
+                                last_position = None
+                            buffer = buffer[power_match.end():]
+                            continue
+                elif channel.recv_stderr_ready():
+                    print("FPGA FAILURE")
+                    err = channel.recv_stderr(1024).decode("iso-8859-1")
+                    print("STDERR:", err)
+                elif channel.exit_status_ready():
+                    print("Exit status:", channel.recv_exit_status())
+                else:
+                    time.sleep(0.005)
+
+
+        except Exception as e:
+            import traceback
+            print(f"ERROR DURING **NORMAL** FPGASTREAM PROCESSING: {e}")
+            traceback.print_exc()
+
+        finally:
+            is_fpga_running = False
+
+
+            if channel is not None:
+                try:
+                    channel.send("^S\n")
+                    channel.send("^C\n")
+                    channel.send("\x03")
+                    time.sleep(0.2)
+                except Exception as e:
+                    pass
+            if client is not None:
+                client.close()
+
+            print("RUN FINISHED - in FINALLY OF normal_fpga")
+            if if_run_failure:
+                self.status_var.set("FPGA FAILURE")
+                self.status_entry.configure(fg_color="yellow", text_color="black")
+            else:
+                self.status_var.set("FINISHED")
+                self.status_entry.configure(fg_color="white", text_color="black")
+            # print(f"Maximum buffer size: {max_buffer_length:,} characters")
+            self.hide_fpga_output()
+            self.replace_initial_i_o()
+            self.create_heatmap_button.grid()
+            self.capture_packets_button.configure(state="normal")
+            self.run_heatmap_fpga_button.configure(state="normal")
+            self.basic_fpga_button.configure(state="normal")
+            self.latest_values = None
+            self.az_var.set("")
+            self.el_var.set("")
+            self.x_power_var.set("")
+            self.y_power_var.set("")
+
 
 
 
