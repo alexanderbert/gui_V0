@@ -502,7 +502,9 @@ class CommandFrame(customtkinter.CTkFrame):
             self.start_thread(self.continuous_output)
             self.button_mode("disabled")
             self.input_frame.positioner_status_label.configure(
-                text=f"Running {state.global_positioner_values["positioner_mode_value"].get()} on {state.radar_choice.get()}", fg_color="green",
+                #text=f"Running {state.global_positioner_values["positioner_mode_value"].get()} on {state.radar_choice.get()}",
+                text=f"Running on {state.radar_choice.get()}",
+                fg_color="green",
                 text_color="white")
         else:
             self.input_frame.positioner_status_label.configure(
