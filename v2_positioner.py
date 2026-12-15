@@ -1,5 +1,4 @@
 import re
-from concurrent.futures import thread
 from tkinter import messagebox
 
 import customtkinter
