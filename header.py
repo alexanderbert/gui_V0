@@ -99,6 +99,8 @@ class HeaderFrame(customtkinter.CTkFrame):
         self.popup.grab_set()
 
     def update_radar_pulldown(self):
+        for radars in state.radars_found.get_dict():
+            print(radars)
         radars_available = []
         for name, address in state.radars_found.get_dict().items():
                 radars_available.append(name)
@@ -120,13 +122,15 @@ class HeaderFrame(customtkinter.CTkFrame):
         self.create_popup()
         # TODO USED FOR TESTING ONLY
         # state.radars_found.update_dict({"sq-radar-4": "192.168.69.188"})
+        # self.update_radar_pulldown()
         nmap_result = None
         nm = nmap.PortScanner()
         # host_ip = os.environ.get("HOST_IP")
         # nm.scan(hosts=f"{os.environ.get('HOST_IP')}", arguments="-sn")
         #CHANGE NMAP SCAN BASED ON NETWORK STATE
         try:
-            nmap_result = nm.scan(hosts=state.network_state, arguments="-sn", timeout=20)
+            #nmap_result = nm.scan(hosts=state.network_state, arguments="-sn", timeout=20)
+            nmap_result = nm.scan(hosts=state.network_state, arguments="-sn")
             #nmap_result = nm.scan(hosts=state.network_state, arguments="-sn -n -T4 --max-retries 1 --host-timeout 500ms")
             # -n No DNS resolution, -T4 agressive timing
         except Exception as e:
