@@ -755,7 +755,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             client.close()
             # if socat_pid is not None:
             #     self.kill_socat(socat_pid)
-            self.rename_fpga_output(self.current_radar_key, packet_run_date_time)
+            #self.rename_fpga_output(self.current_radar_key, packet_run_date_time)
             return None
 
     def update_progressbar(self, value, max_q_value):
@@ -832,12 +832,16 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             print(f"Command failed with exit code {e.returncode}")
 
 
-
+        try:
             with SCPClient(client.get_transport()) as scp:
                 scp.get(f"/home/sq/radar-8-{timestamp}.tgz", "./generatedBinFiles/")
-
+        except Exception as e:
+            print(f"TGZ SCP FROM RADAR TO LAPTOP failed with exit code {e}")
+        try:
             with SCPClient(client.get_transport()) as scp:
                 scp.put(f"./generatedBinFiles/radar-8-{timestamp}.tgz", "data:/RCATT_BIN/." )
+        except Exception as e:
+            print(f"SCP TO DATA SERVER failed with exit code {e}")
 
     def kill_socat(self, pid):
         print(f"KILLING SOCAT {pid}")
