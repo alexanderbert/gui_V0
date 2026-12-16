@@ -118,7 +118,9 @@ class Initial_Check(customtkinter.CTkFrame):
         if re.search(ansi_regex, text):
             pieces = re.split(ansi_regex, text)
             self.usb_check_output_textbox.insert("end", pieces[0], "default")
-            for index, piece in enumerate(pieces):
+            for index, old_piece in enumerate(pieces):
+                piece = re.sub(u'[\u0401-\u04f9]', '', old_piece)
+                print(piece)
                 if "\x1b[K" in piece:
                     self.usb_check_output_textbox.insert("end", " ", "default")
                     break
