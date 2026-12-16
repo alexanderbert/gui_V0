@@ -115,11 +115,11 @@ class Initial_Check(customtkinter.CTkFrame):
 
     def ansi_color_checker(self, text):
         ansi_regex = r'(\x1b\[[0-9;]*m)'
-        if re.search(ansi_regex, text):
-            pieces = re.split(ansi_regex, text)
+        new_text = re.sub(u'[\u0401-\u04f9]', '', text)
+        if re.search(ansi_regex, new_text):
+            pieces = re.split(ansi_regex, new_text)
             self.usb_check_output_textbox.insert("end", pieces[0], "default")
-            for index, old_piece in enumerate(pieces):
-                piece = re.sub(u'[\u0401-\u04f9]', '', old_piece)
+            for index, piece in enumerate(pieces):
                 print(piece)
                 if "\x1b[K" in piece:
                     self.usb_check_output_textbox.insert("end", " ", "default")
