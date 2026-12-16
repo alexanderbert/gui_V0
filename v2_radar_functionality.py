@@ -21,6 +21,7 @@ from pathlib import Path
 from scipy.interpolate import griddata
 import customtkinter
 from PIL import Image, ImageTk
+from scp import SCPClient
 
 import timing_graph_gen
 
@@ -669,21 +670,21 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         global is_fpga_running
         is_fpga_running = True
         # Todo make sure this works correctly. No cues but based off of -Q 10000
-        socat_pid = self.start_socat()
-        if not socat_pid:
-            print("SOCAT ISSUE, ERROR OCCURRED")
-            self.capture_packets_button.configure(state="normal")
-            self.run_heatmap_fpga_button.configure(state="normal")
-            self.create_heatmap_button.configure(state="normal")
-            self.create_heatmap_button.grid()
-            self.status_var.set("SOCAT ERROR")
-            self.status_entry.configure(fg_color="Yellow", text_color="black")
-            self.progress_bar_stage = 0
-            self.progress_bar_label.destroy()
-            self.progress_bar.destroy()
-            self.replace_initial_i_o()
-            #self.command_list_label.grid_remove()
-            return 0
+        # socat_pid = self.start_socat()
+        # if not socat_pid:
+        #     print("SOCAT ISSUE, ERROR OCCURRED")
+        #     self.capture_packets_button.configure(state="normal")
+        #     self.run_heatmap_fpga_button.configure(state="normal")
+        #     self.create_heatmap_button.configure(state="normal")
+        #     self.create_heatmap_button.grid()
+        #     self.status_var.set("SOCAT ERROR")
+        #     self.status_entry.configure(fg_color="Yellow", text_color="black")
+        #     self.progress_bar_stage = 0
+        #     self.progress_bar_label.destroy()
+        #     self.progress_bar.destroy()
+        #     self.replace_initial_i_o()
+        #     #self.command_list_label.grid_remove()
+        #     return 0
 
 
         client, channel = self.fl_network_mode()
@@ -698,10 +699,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             #f"""./fpgaStream -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -S {self.dash_capital_S_var.get()} -k 8000 -Q 10000 -q -c -y 6.25 -V {1 / self.dash_w_var.get()} -C 0.05 -u | socat - tcp:10.42.0.1:7777\n""")
         # EXAMPLE STREAM'./fpgaStream -S 300 -D 10 -u -w 0.96 -s 2.0 -e 2.0 -b 0.0 -g -1.0 -y 5.8 -V 6.3 -C 0.1 -k 8000 -q -Q 3000 -n'
         #     f'./fpgaStream -S {self.dash_capital_S_var.get()} -D {self.dash_capital_D_var.get()} -u -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -k 10000 -q -c -Q {capture_run_Q_VALUE} -n | socat - tcp:10.42.0.1:7777\n')
-            f'./fpgaStream -S {self.dash_capital_S_var.get()} -D {self.dash_capital_D_var.get()} -u -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -k 10000 -q -c -Q {capture_run_Q_VALUE} -n | socat - tcp:{self.socat_address}:7777\n')
+            f'./fpgaStream -S {self.dash_capital_S_var.get()} -D {self.dash_capital_D_var.get()} -u -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -k 10000 -q -c -Q {capture_run_Q_VALUE} -n\n')
         time.sleep(.1)
 
-        self.display_chosen_command_list(f"-k 10000 -q -c -Q {capture_run_Q_VALUE} -n | socat - tcp:{self.socat_address}:7777")
+        self.display_chosen_command_list(f"-k 10000 -q -c -Q {capture_run_Q_VALUE} -n")
 
         num_pattern = re.compile(
             r"num:\s*(?P<num>\d+),\s*"
@@ -732,11 +733,11 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                         self.update_progressbar(num_value, capture_run_Q_VALUE)
         except:
             print("EXCEPTION OCCURRED IN capture_packets_run")
-            self.kill_socat(socat_pid)
+            # self.kill_socat(socat_pid)
             socat_pid = None
 
         finally:
-            self.radar_packet_file_consolidation(channel, packet_run_date_time)
+            self.radar_packet_file_consolidation(client, packet_run_date_time)
             self.capture_packets_button.configure(state="normal")
             self.run_heatmap_fpga_button.configure(state="normal")
             self.create_heatmap_button.configure(state="normal")
@@ -752,8 +753,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             #KILL SOCAT
             channel.close()
             client.close()
-            if socat_pid is not None:
-                self.kill_socat(socat_pid)
+            # if socat_pid is not None:
+            #     self.kill_socat(socat_pid)
             self.rename_fpga_output(self.current_radar_key, packet_run_date_time)
             return None
 
@@ -816,12 +817,20 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             print("SOCAT INSTANTIATION FAILED")
             return False
 
-    def radar_packet_file_consolidation(self, channel, timestamp):
+    def radar_packet_file_consolidation(self, client, timestamp):
         try:
-            channel.send(f"mkdir packet_run_{timestamp} && mv *.bin packet_run_{timestamp}\n")
-            time.sleep(0.1)
+            #channel.send(f"mkdir packet_run_{timestamp} && mv *.bin packet_run_{timestamp}\n")
+            #time.sleep(0.1)
+            #channel.send(f"tar -czf radar-8-{timestamp}.tgz daq005*.bin\n")
+            #tar - czvf testTar.tgz / home / sq / sq / stormquant - beta / cmake - build - debug / common / fpga - hdl - driver / daq005 *.bin - -transform = 's#.*/##'
+            stdin, stdout, stderr = client.exec_command(f"tar -czf radar-8-{timestamp}.tgz /home/sq/sq/stormquant-beta/cmake-build-debug/common/fpga-hdl-driver/daq005*.bin --transform='s#.*/##'\n")
+            print(stdout.channel.recv(1024))
+            print(stderr.channel.recv(1024))
         except subprocess.CalledProcessError as e:
             print(f"Command failed with exit code {e.returncode}")
+
+        with SCPClient(client.get_transport()) as scp:
+            scp.get(f"{os.environ['FPGAPATH']}/radar-8-{timestamp}.tgz", "./generatedBinFiles/")
 
     def kill_socat(self, pid):
         print(f"KILLING SOCAT {pid}")
