@@ -1171,7 +1171,9 @@ class CommandFrame(customtkinter.CTkFrame):
         time.sleep(.1)
         channel.send("bg\n")
         # End Homing mode check
-        if "[HOME    ]" in output_check or "home" in output_check:
+        #TODO STILL NEEDS TESTING
+        #REMOVE "HOME" FROM OUTPUT_CHECK
+        if "[HOME    ]" in output_check:
             self.input_frame.positioner_status_label.configure(text="Homing mode")
             self.homing_mode_interface("yes")
             return 1
