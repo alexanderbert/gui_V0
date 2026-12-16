@@ -69,12 +69,13 @@ class Initial_Check(customtkinter.CTkFrame):
 
         channel.send(command)
         output = ""
-        while True:
+        while not channel.exit_status_ready():
             if channel.recv_ready():
                 data = channel.recv(2048).decode()
                 output += data
                 print(repr(data))
-                if ("ttyUSB2") in output:
+                if output.count("\r\nsq@sq-radar-") == 2:
+                    output.replace("\r\nsq@sq-radar-", "")
                     break
             time.sleep(.1)
         if "/home/sq/sq/usbmap" in output:

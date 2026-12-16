@@ -11,6 +11,8 @@ import time
 import queue
 KILL_RUN = False
 
+ttyf = "/home/sq/sq/usbmap/posctl"
+
 class Positioner2Frame(customtkinter.CTkFrame):
     def __init__(self, parent):
         super().__init__(parent)
@@ -355,7 +357,6 @@ class CommandFrame(customtkinter.CTkFrame):
             return 1
 
         #channel = self.alex_home_network_mode()
-        ttyf="/dev/ttyUSB1"
         channel.send(f"stty -F {ttyf} 115200 raw -hupcl -onlcr -echo cbreak\n")
         time.sleep(0.1)
         #no keystrokes
@@ -452,7 +453,6 @@ class CommandFrame(customtkinter.CTkFrame):
             self.input_frame.positioner_status_label.configure(text="Network Error")
             return 1
         # NEW TRY
-        ttyf = "/dev/ttyUSB1"
         #TODO SET UP CAT FOR CONFIRMATION CHECK
         channel.send(f"cat {ttyf} &\n")
         time.sleep(0.1)
@@ -556,7 +556,6 @@ class CommandFrame(customtkinter.CTkFrame):
         self.connect_positioner_button.configure(command= lambda: self.get_positioner_status_during_run(channel))
 
         buffer = ""
-        ttyf = "/dev/ttyUSB1"
         channel.send(f"cat {ttyf} &\n")
         time.sleep(.1)
         channel.send("fg\n")
@@ -689,7 +688,6 @@ class CommandFrame(customtkinter.CTkFrame):
             return 1
         #channel = self.alex_home_network_mode()
         time.sleep(0.1)
-        ttyf="/dev/ttyUSB1"
         channel.send(f"stty -F {ttyf} 115200 raw -hupcl -onlcr -echo\n")
         channel.send(f"echo scan stop > {ttyf}\n")
         time.sleep(0.1)
@@ -911,7 +909,6 @@ class CommandFrame(customtkinter.CTkFrame):
                 self.input_frame.positioner_status_label.configure(text="Network Error")
                 return 1
             #channel = self.alex_home_network_mode()
-            ttyf = "/dev/ttyUSB1"
             channel.send(f"stty -F {ttyf} 115200 raw -hupcl -onlcr -echo\n")
 
             time.sleep(0.1)
@@ -931,7 +928,6 @@ class CommandFrame(customtkinter.CTkFrame):
             self.input_frame.positioner_status_label.configure(text="Network Error")
             return 1
         #channel =self.alex_home_network_mode()
-        ttyf = "/dev/ttyUSB1"
         channel.send(f"stty -F {ttyf} 115200 raw -hupcl -onlcr -echo\n")
         channel.send(f"echo rehome > {ttyf}\n")
         time.sleep(0.5)
@@ -947,7 +943,6 @@ class CommandFrame(customtkinter.CTkFrame):
             self.input_frame.positioner_status_label.configure(text="Network Error")
             return 1
         #channel =self.alex_home_network_mode()
-        ttyf = "/dev/ttyUSB1"
         channel.send(f"stty -F {ttyf} 115200 raw -hupcl -onlcr -echo\n")
         channel.send(f"echo gohome > {ttyf}\n")
         time.sleep(0.5)
@@ -1119,7 +1114,6 @@ class CommandFrame(customtkinter.CTkFrame):
         time.sleep(0.1)
         channel.send(f"\x1a")
         time.sleep(0.1)
-        ttyf = "/dev/ttyUSB1"
         channel.send(f"echo scan status > {ttyf}\n")
         time.sleep(0.1)
         # data = channel.recv(1024).decode()
@@ -1134,6 +1128,7 @@ class CommandFrame(customtkinter.CTkFrame):
         print before bg for backgrounding cat
         print before fg for foregrounding
         :return:
+        /home/sq/sq/usbmap/ - use poscontroller
         '''
         got_output = False
         scan_mode_variable = ""
@@ -1148,7 +1143,8 @@ class CommandFrame(customtkinter.CTkFrame):
         # # channel = self.alex_home_network_mode()
         self.input_frame.positioner_status_label.configure(text="Checking status")
         # HOMING MODE CHECK
-        ttyf = "/dev/ttyUSB1"
+        #ttyf = "/dev/ttyUSB1"
+
         print("STARTING CAT IN BACKGROUND OF GET POSITIONER STATUS")
         channel.send(f"stty -F {ttyf} 115200 raw -hupcl -onlcr -echo\n")
         # START CAT IN BACKROUND
