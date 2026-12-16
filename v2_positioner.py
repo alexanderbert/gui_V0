@@ -1205,7 +1205,7 @@ class CommandFrame(customtkinter.CTkFrame):
             print("IN INITIAL TRY")
             output = channel.recv(8192).decode("iso-8859-1")
             print(repr(output))
-            if "[HOME    ]" in output or "home" in output:
+            if "[HOME    ]" in output:
                 self.input_frame.positioner_status_label.configure(text="Homing mode")
                 self.homing_mode_interface("yes")
                 return 1
