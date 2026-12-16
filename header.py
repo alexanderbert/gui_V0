@@ -156,9 +156,9 @@ class HeaderFrame(customtkinter.CTkFrame):
                     stdin, stdout, stderr = client.exec_command(f"cat /home/sq/sq/ssh-real/configs/SampleConfiguration.json | grep AzimuthOffset")
                     output = stdout.read().decode("utf-8")
                     if "AzimuthOffset" in output:
-                        radar_azimuth_offset = float(output.replace('"AzimuthOffset": ', "")
+                        radar_azimuth_offset = (output.replace('"AzimuthOffset": ', "")
                                                 .strip(string.punctuation))
-                        print(radar_azimuth_offset)
+                        print(f"{radar_hostname}: {radar_azimuth_offset}")
                 except Exception as e:
                     print(f"ERROR Grabbing Az OFFSET: {e}")
 
