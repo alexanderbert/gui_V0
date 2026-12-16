@@ -1942,6 +1942,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.x_power_var.set("")
             self.y_power_var.set("")
             self.fpga_queue.put(None)
+            #TODO DO I NEED TO JOIN THIS?
             #self.fpga_queue.join()
 
 
