@@ -244,6 +244,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         self.csv_queue = queue.Queue()
         self.raw_csv_queue = queue.Queue()
+        self.fpga_queue = queue.Queue()
         #
         # self.csv_file = None
         # self.csv_writer = None
@@ -961,6 +962,27 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             # self.x_power_var.set(f"{xPower}")
             # self.y_power_var.set(f"{yPower}")
         self.after(20, self.update_textboxes)
+    def queue_update_textboxes(self):
+        while True:
+            az, el, xPower, yPower = self.fpga_queue.get()
+            try:
+                self.az_entry.delete(0, "end")
+                self.az_entry.insert(0, az)
+                self.el_entry.delete(0, "end")
+                self.el_entry.insert(0, el)
+                self.x_power_entry.delete(0, "end")
+                self.x_power_entry.insert(0, xPower)
+                self.y_power_entry.delete(0, "end")
+                self.y_power_entry.insert(0, yPower)
+                time.sleep(0.5)
+            finally:
+                self.fpga_queue.task_done()
+    def fpga_thread(self):
+        thread = threading.Thread(
+            target=self.queue_update_textboxes,
+            daemon=True
+        )
+        thread.start()
 
     def create_heatmap(self):
         '''
@@ -1661,7 +1683,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
         except:
             input_warning = messagebox.showwarning("Warning", "Inputs entered incorrectly.")
             return 1
-        if mode == "heat_map_fpga" or mode == "normal_fpga":
+        if mode == "heat_map_fpga":
             if state.global_positioner_values["starting_azimuth_value"].get() == "Start Az" or state.global_positioner_values["ending_azimuth_value"].get() == "End Az" or state. global_positioner_values["starting_el_value"].get() == "Start ElBeam" or state.global_positioner_values["ending_el_value"].get() == "End ElBeam":
                 input_warning = messagebox.showwarning("Warning",
                                                        f"Please enter values in the Positioner tab first.")
@@ -1740,6 +1762,8 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             stdin, stdout,stderr = client.exec_command("pgrep -n fpgaStream")
             self.CURRENT_FPGA_PID = stdout.read().decode('utf-8').strip()
             print(self.CURRENT_FPGA_PID)
+            #self.update_textboxes()
+            self.fpga_thread()
 
 
 
@@ -1785,7 +1809,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                 if channel.recv_ready():
                     data = channel.recv(1024).decode("iso-8859-1")
                     # TODO PRINT COMMAND TO VIEW DATA
-                    #print(repr(data))
+                    print(repr(data))
 
                     # PUTTING RAW DATA INTO RAW CSV
                     buffer += data
@@ -1795,12 +1819,12 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                         print(f"New max buffer size: {max_buffer_length:,} characters")
 
                     # print(repr(buffer))
-                    captured_match = re.search(r"Captured\s+(\d+)\s+packets\.", buffer)
-                    if captured_match:
-                        captured_count = int(captured_match.group(1))
-                        print(f"FPGA FINISHED: captured {captured_count} packets")
-                        is_fpga_running = False
-                        break
+                    # captured_match = re.search(r"Captured\s+(\d+)\s+packets\.", buffer)
+                    # if captured_match:
+                    #     captured_count = int(captured_match.group(1))
+                    #     print(f"FPGA FINISHED: captured {captured_count} packets")
+                    #     is_fpga_running = False
+                    #     break
 
                     failure_match = failure_pattern.search(buffer)
                     if failure_match:
@@ -1811,31 +1835,34 @@ class RadarFunctionality2(customtkinter.CTkFrame):
                         break
 
                     while True:
-                        position_match = position_pattern.search(buffer)
+                        #position_match = position_pattern.search(buffer)
                         power_match = power_pattern.search(buffer)
 
-                        if position_match is None and power_match is None:
+                        if power_match is None:
+                            print("POWER MATCH NONE")
                             break
 
-                        if position_match is not None and (
-                                power_match is None or position_match.start() < power_match.start()):
-                            last_position = position_match
-
-                            buffer = buffer[position_match.end():]
-                            continue
+                        # if position_match is not None and (
+                        #         power_match is None or position_match.start() < power_match.start()):
+                        #     last_position = position_match
+                        #
+                        #     buffer = buffer[position_match.end():]
+                        #     continue
 
                         if power_match is not None:
-                            if last_position is not None:
-                                az = float(last_position.group("az"))
-                                el = float(last_position.group("el"))
-                                x_power = float(power_match.group("xPow"))
-                                y_power = float(power_match.group("yPow"))
-                                num_value = int(power_match.group('num'))
-                                #TODO PROGRESSBAR
+                            print("POWER MATCH not NONE")
+                            # az = float(last_position.group("az"))
+                            # el = float(last_position.group("el"))
+                            x_power = float(power_match.group("xPow"))
+                            y_power = float(power_match.group("yPow"))
+                            print(x_power, y_power)
+                            self.fpga_queue.put((0,0, x_power, y_power))
+                            num_value = int(power_match.group('num'))
+                            #TODO PROGRESSBAR
 
-                                self.latest_values = (az, el, x_power, y_power)
+                            #self.latest_values = (0, 0, x_power, y_power)
 
-                                last_position = None
+                            # last_position = None
                             buffer = buffer[power_match.end():]
                             continue
                 elif channel.recv_stderr_ready():
@@ -1882,7 +1909,9 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.capture_packets_button.configure(state="normal")
             self.run_heatmap_fpga_button.configure(state="normal")
             self.basic_fpga_button.configure(state="normal")
-            self.latest_values = None
+            #self.latest_values = None
+            self.fpga_queue.put(None)
+            self.fpga_queue.join()
             self.az_var.set("")
             self.el_var.set("")
             self.x_power_var.set("")
