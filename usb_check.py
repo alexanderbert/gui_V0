@@ -79,7 +79,7 @@ class Initial_Check(customtkinter.CTkFrame):
                     break
             time.sleep(.1)
         if "/home/sq/sq/usbmap" in output:
-            output = output.split("/home/sq/sq/usbmap\r")[1]
+            output = output.split("/home/sq/sq/usbmap\r\ntotal")[1]
             self.usb_check_output_textbox.insert("0.0", f"USB REPORT FOR {state.radar_choice.get().title()}\n")
             for line in output.split("\r"):
                 #TODO THIS CALLS THE COLOR CHECKER
