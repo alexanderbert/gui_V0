@@ -417,7 +417,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             azDeegPerS = 360.0 / float(state.global_positioner_values["speed_value"].get())
             elDegPerStep = float(state.global_positioner_values["increment_value"].get()) * 2.0
             #REMOVE the 2.0 from expected_Q_value calculation
-            expected_Q_Value = int((azDelta / azDeegPerS) * (elDelta / elDegPerStep) * self.dash_capital_S_var.get() * 1.2)
+            expected_Q_Value = int((azDelta / azDeegPerS + 1) * (elDelta / elDegPerStep + 1) * self.dash_capital_S_var.get() * 1.2)
             state.expected_Q_VALUE_VALUE = expected_Q_Value
 
             print(f"Q VALUE CALCULATION DATA: {self.dash_capital_S_var.get(),azDelta, elDelta, azDeegPerS, elDegPerStep, expected_Q_Value}")
