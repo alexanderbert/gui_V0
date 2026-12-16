@@ -825,7 +825,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             #tar - czvf testTar.tgz / home / sq / sq / stormquant - beta / cmake - build - debug / common / fpga - hdl - driver / daq005 *.bin - -transform = 's#.*/##'
             #stdin, stdout, stderr = client.exec_command(f"tar -czf radar-8-{timestamp}.tgz /home/sq/sq/stormquant-beta/cmake-build-debug/common/fpga-hdl-driver/daq005*.bin --transform='s#.*/##'\n")
             stdin, stdout, stderr = client.exec_command(
-                f"cd {os.environ['FPGAPATH']} && tar -czf /home/sq/radar-8-{timestamp}.tgz daq005*.bin\n")
+                f"cd {os.environ['FPGAPATH']} && tar -czf /home/sq/radar-8-{timestamp}.tgz daq005*.bin && rm *.bin\n")
             print(stdout.channel.recv(1024))
             print(stderr.channel.recv(1024))
         except subprocess.CalledProcessError as e:
