@@ -1190,7 +1190,7 @@ class CommandFrame(customtkinter.CTkFrame):
         channel.send(f"\x1a")
         time.sleep(.1)
 
-        if "[HOME    ]" in output_check or "home" in output_check:
+        if "[HOME    ]" in output_check:
             self.input_frame.positioner_status_label.configure(text="Homing mode")
             self.homing_mode_interface("yes")
             return 1
