@@ -699,7 +699,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             #f"""./fpgaStream -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -S {self.dash_capital_S_var.get()} -k 8000 -Q 10000 -q -c -y 6.25 -V {1 / self.dash_w_var.get()} -C 0.05 -u | socat - tcp:10.42.0.1:7777\n""")
         # EXAMPLE STREAM'./fpgaStream -S 300 -D 10 -u -w 0.96 -s 2.0 -e 2.0 -b 0.0 -g -1.0 -y 5.8 -V 6.3 -C 0.1 -k 8000 -q -Q 3000 -n'
         #     f'./fpgaStream -S {self.dash_capital_S_var.get()} -D {self.dash_capital_D_var.get()} -u -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -k 10000 -q -c -Q {capture_run_Q_VALUE} -n | socat - tcp:10.42.0.1:7777\n')
-            f'./fpgaStream -S {self.dash_capital_S_var.get()} -D {self.dash_capital_D_var.get()} -u -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -k 10000 -q -c -Q {capture_run_Q_VALUE} -n\n')
+            f'./fpgaStream -S {self.dash_capital_S_var.get()} -D {self.dash_capital_D_var.get()} -u -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -k 10000 -q -Q {capture_run_Q_VALUE} -n\n')
         time.sleep(.1)
 
         self.display_chosen_command_list(f"-k 10000 -q -c -Q {capture_run_Q_VALUE} -n")
@@ -823,14 +823,21 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             #time.sleep(0.1)
             #channel.send(f"tar -czf radar-8-{timestamp}.tgz daq005*.bin\n")
             #tar - czvf testTar.tgz / home / sq / sq / stormquant - beta / cmake - build - debug / common / fpga - hdl - driver / daq005 *.bin - -transform = 's#.*/##'
-            stdin, stdout, stderr = client.exec_command(f"tar -czf radar-8-{timestamp}.tgz /home/sq/sq/stormquant-beta/cmake-build-debug/common/fpga-hdl-driver/daq005*.bin --transform='s#.*/##'\n")
+            #stdin, stdout, stderr = client.exec_command(f"tar -czf radar-8-{timestamp}.tgz /home/sq/sq/stormquant-beta/cmake-build-debug/common/fpga-hdl-driver/daq005*.bin --transform='s#.*/##'\n")
+            stdin, stdout, stderr = client.exec_command(
+                f"cd {os.environ['FPGAPATH']} && tar -czf /home/sq/radar-8-{timestamp}.tgz daq005*.bin\n")
             print(stdout.channel.recv(1024))
             print(stderr.channel.recv(1024))
         except subprocess.CalledProcessError as e:
             print(f"Command failed with exit code {e.returncode}")
 
-        with SCPClient(client.get_transport()) as scp:
-            scp.get(f"{os.environ['FPGAPATH']}/radar-8-{timestamp}.tgz", "./generatedBinFiles/")
+
+
+            with SCPClient(client.get_transport()) as scp:
+                scp.get(f"/home/sq/radar-8-{timestamp}.tgz", "./generatedBinFiles/")
+
+            with SCPClient(client.get_transport()) as scp:
+                scp.put(f"./generatedBinFiles/radar-8-{timestamp}.tgz", "data:/RCATT_BIN/." )
 
     def kill_socat(self, pid):
         print(f"KILLING SOCAT {pid}")
