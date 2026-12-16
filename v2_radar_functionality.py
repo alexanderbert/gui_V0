@@ -702,7 +702,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             f'./fpgaStream -S {self.dash_capital_S_var.get()} -D {self.dash_capital_D_var.get()} -u -w {self.dash_w_var.get()} -s {self.dash_s_var.get()} -e {self.dash_e_var.get()} -b {self.dash_b_var.get()} -g {self.dash_g_var.get()} -y {self.dash_y_var.get()} -V {self.dash_capital_V_var.get()} -C {self.dash_capital_C_var.get()} -k 10000 -q -Q {capture_run_Q_VALUE} -n\n')
         time.sleep(.1)
 
-        self.display_chosen_command_list(f"-k 10000 -q -c -Q {capture_run_Q_VALUE} -n")
+        self.display_chosen_command_list(f"-k 10000 -q -Q {capture_run_Q_VALUE} -n")
 
         num_pattern = re.compile(
             r"num:\s*(?P<num>\d+),\s*"
