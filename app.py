@@ -33,7 +33,7 @@ class App(customtkinter.CTk):
 
         self.header_frame = HeaderFrame(self)
         self.header_frame.grid(column=0, row = 0, sticky = "EW")
-        self.header_frame.add_header_image()
+        #self.header_frame.add_header_image()
         self.notebook_style = ttk.Style()
         self.notebook_style.theme_use("classic")
         self.my_notebook = ttk.Notebook()
