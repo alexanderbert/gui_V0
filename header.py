@@ -121,8 +121,9 @@ class HeaderFrame(customtkinter.CTkFrame):
 
         self.create_popup()
         # TODO USED FOR TESTING ONLY
-        # state.radars_found.update_dict({"sq-radar-4": "192.168.69.188"})
-        # self.update_radar_pulldown()
+        state.radars_found.update_dict({"sq-radar-8": "10.42.0.140"})
+        self.update_radar_pulldown()
+        return 1
         nmap_result = None
         nm = nmap.PortScanner()
         # host_ip = os.environ.get("HOST_IP")
@@ -132,7 +133,6 @@ class HeaderFrame(customtkinter.CTkFrame):
             #nmap_result = nm.scan(hosts=state.network_state, arguments="-sn", timeout=20)
             nmap_result = nm.scan(hosts=state.network_state, arguments="-sn")
             #nmap_result = nm.scan(hosts=state.network_state, arguments="-sn -n -T4 --max-retries 1 --host-timeout 500ms")
-            # -n No DNS resolution, -T4 agressive timing
         except Exception as e:
             print(f"NETWORK CONNECTION ERROR: {e}")
             print(f"NMAP RESULT: {nmap_result}")
