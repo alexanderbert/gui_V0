@@ -5,6 +5,15 @@ from tkinter import ttk
 from tkinter import PhotoImage
 import os
 import paramiko
+from paramiko.ssh_exception import (
+    AuthenticationException,
+    BadAuthenticationType, BadHostKeyException,
+    ChannelException,
+    NoValidConnectionsError,
+    PasswordRequiredException,
+    SSHException, CouldNotCanonicalize, UnableToAuthenticate
+)
+import socket
 import threading
 import time
 import nmap
@@ -121,9 +130,8 @@ class HeaderFrame(customtkinter.CTkFrame):
 
         self.create_popup()
         # TODO USED FOR TESTING ONLY
-        state.radars_found.update_dict({"sq-radar-8": "10.42.0.140"})
-        self.update_radar_pulldown()
-        return 1
+        # state.radars_found.update_dict({"sq-radar-4": "192.168.69.188"})
+        # self.update_radar_pulldown()
         nmap_result = None
         nm = nmap.PortScanner()
         # host_ip = os.environ.get("HOST_IP")
@@ -139,6 +147,7 @@ class HeaderFrame(customtkinter.CTkFrame):
             self.connection_button.configure(fg_color='yellow', text_color="black")
             self.popup.destroy()
             return
+        print(nmap_result)
         host_ip = state.network_state
 
 
@@ -152,21 +161,36 @@ class HeaderFrame(customtkinter.CTkFrame):
                 radar_hostname = stdout.read().decode("utf-8")
                 #TODO THE FOLLOWING TO CHECK FOR LISTED AZIMUTHOFFSET
                 time.sleep(0.01)
-                try:
-                    stdin, stdout, stderr = client.exec_command(f"cat /home/sq/sq/ssh-real/configs/SampleConfiguration.json | grep AzimuthOffset")
-                    output = stdout.read().decode("utf-8")
-                    if "AzimuthOffset" in output:
-                        radar_azimuth_offset = (output.replace('"AzimuthOffset": ', "")
-                                                .strip(string.punctuation))
-                        print(f"{radar_hostname}: {radar_azimuth_offset}")
-                except Exception as e:
-                    print(f"ERROR Grabbing Az OFFSET: {e}")
+                #TODO MOVE :BAD IDEA ONLY DO WHEN NEEDED
+                # try:
+                #     stdin, stdout, stderr = client.exec_command(f"cat /home/sq/sq/ssh-real/configs/SampleConfiguration.json | grep AzimuthOffset")
+                #     output = stdout.read().decode("utf-8")
+                #     if "AzimuthOffset" in output:
+                #         radar_azimuth_offset = (output.replace('"AzimuthOffset": ', "")
+                #                                 .strip(string.punctuation))
+                #         print(f"{radar_hostname}: {radar_azimuth_offset}")
+                # except Exception as e:
+                #     print(f"ERROR Grabbing Az OFFSET: {e}")
 
                 client.close()
                 #self.update_radar_pulldown(host, radar_hostname.strip())
                 state.radars_found.update_dict({radar_hostname.strip(): host})
-            except:
-                print(f"No connection to {host}")
+            except AuthenticationException as e:
+                print(f"Auth failed for host: {host}: {e}")
+            except BadHostKeyException as e:
+                print(f"Host key mismatch for {e.hostname}: expected {e.expected_key}")
+            except NoValidConnectionsError as e:
+                print(f"Could not connect: {e.errors}")
+            except CouldNotCanonicalize as e:
+                print(f"Canonicalization failed: {e}")
+            except (ChannelException, PasswordRequiredException, BadAuthenticationType) as e:
+                print(f"SSH error: {e}")
+            except SSHException as e:
+                print(f"Protocol/SSH error: {e}")
+            except (socket.timeout, TimeoutError, OSError) as e:
+                print(f"Network/socket error for host {host}: {e}")
+            except Exception as e:
+                print(f"{type(e).__name__}: {e}")
         self.update_radar_pulldown()
         self.connection_button.configure(fg_color="green", text_color="white")
         self.popup.destroy()

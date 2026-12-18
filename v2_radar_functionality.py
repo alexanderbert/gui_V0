@@ -631,9 +631,10 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             self.y_power_var.set("")
 
     def capture_packets_run(self):
+        self.current_radar_key = state.radar_choice.get()
+        print("RADAR KEY:", self.current_radar_key)
         self.socat_address = "10.42.0.1"
         #192.168.69.197
-        self.current_radar_key = state.radar_choice.get()
         packet_run_date_time = datetime.now().strftime("%m%d_%H%M%S")
         fake_update_bar_value = 0
         capture_run_Q_VALUE = 10000
@@ -737,7 +738,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             socat_pid = None
 
         finally:
-            self.radar_packet_file_consolidation(client, packet_run_date_time)
+            self.radar_packet_file_consolidation(client, self.current_radar_key, packet_run_date_time)
             self.capture_packets_button.configure(state="normal")
             self.run_heatmap_fpga_button.configure(state="normal")
             self.create_heatmap_button.configure(state="normal")
@@ -817,7 +818,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             print("SOCAT INSTANTIATION FAILED")
             return False
 
-    def radar_packet_file_consolidation(self, client, timestamp):
+    def radar_packet_file_consolidation(self, client, current_radar, timestamp):
         try:
             #channel.send(f"mkdir packet_run_{timestamp} && mv *.bin packet_run_{timestamp}\n")
             #time.sleep(0.1)
@@ -825,7 +826,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
             #tar - czvf testTar.tgz / home / sq / sq / stormquant - beta / cmake - build - debug / common / fpga - hdl - driver / daq005 *.bin - -transform = 's#.*/##'
             #stdin, stdout, stderr = client.exec_command(f"tar -czf radar-8-{timestamp}.tgz /home/sq/sq/stormquant-beta/cmake-build-debug/common/fpga-hdl-driver/daq005*.bin --transform='s#.*/##'\n")
             stdin, stdout, stderr = client.exec_command(
-                f"cd {os.environ['FPGAPATH']} && tar -czf /home/sq/radar-8-{timestamp}.tgz daq005*.bin && rm *.bin\n")
+                f"cd {os.environ['FPGAPATH']} && tar -czf /home/sq/{current_radar}-{timestamp}.tgz daq005*.bin && rm *.bin\n")
             print(stdout.channel.recv(1024))
             print(stderr.channel.recv(1024))
         except subprocess.CalledProcessError as e:
@@ -834,7 +835,7 @@ class RadarFunctionality2(customtkinter.CTkFrame):
 
         try:
             with SCPClient(client.get_transport()) as scp:
-                scp.get(f"/home/sq/radar-8-{timestamp}.tgz", "./generatedBinFiles/")
+                scp.get(f"/home/sq/{current_radar}-{timestamp}.tgz", "./generatedBinFiles/")
         except Exception as e:
             print(f"TGZ SCP FROM RADAR TO LAPTOP failed with exit code {e}")
         try:
