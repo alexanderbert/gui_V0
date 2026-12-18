@@ -2,9 +2,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-# ============================================================
-# USER PARAMETERS (all in microseconds)
-# ============================================================
 
 def plotting(b,s,w,e,g):
 
@@ -29,21 +26,14 @@ def plotting(b,s,w,e,g):
 # e_us = -0.5
 # g_us = 0.5
 
-# ============================================================
-# VALIDATION
-# ============================================================
-
     # assert b_us >= 0, "b must be >= 0"
     # assert s_us >= 0, "s must be >= 0"
     # assert w_us > 0, "w must be > 0"
 
     if b_us < 0 or s_us < 0 or w_us <= 0:
-        print("ERROR DECTECTOR Alex")
+        print("fpga input error in timing_graph_gen")
         return False
 
-    # ============================================================
-    # TIMING CALCULATIONS (microseconds)
-    # ============================================================
 
     # TX pretrigger
     tx_pre_start = 0.0
@@ -66,10 +56,6 @@ def plotting(b,s,w,e,g):
     rx_trigger_start = s_us
     rx_trigger_end = s_us + w_us
 
-    # ============================================================
-    # TIME AXIS
-    # ============================================================
-
     time_start_us = min(0, rx_pre_start) - 1.0
     time_end_us = max(
         tx_pre_end,
@@ -81,9 +67,6 @@ def plotting(b,s,w,e,g):
 
     t_us = np.linspace(time_start_us, time_end_us, 20000)
 
-    # ============================================================
-    # SQUARE WAVE GENERATOR
-    # ============================================================
 
     def square_wave(name, t, start, end):
         new_y = 1.0
@@ -97,9 +80,6 @@ def plotting(b,s,w,e,g):
             0.0
         )
 
-    # ============================================================
-    # SINE WAVE DURING PULSE WIDTH
-    # ============================================================
 
     #TODO FOR HIGHER W
     if w_us > .15:
@@ -131,9 +111,6 @@ def plotting(b,s,w,e,g):
 
         sine = np.where(sine_mask, sine, np.nan)
 
-    # ============================================================
-    # CREATE FIGURE - SINGLE SET OF AXES
-    # ============================================================
 
     fig, ax = plt.subplots(figsize=(6, 6))
 
@@ -143,9 +120,6 @@ def plotting(b,s,w,e,g):
         fontweight="bold"
     )
 
-    # ============================================================
-    # OVERLAID SQUARE WAVES
-    # ============================================================
 
     waveforms = [
         ("TX Pretrigger", tx_pre_start, tx_pre_end, "dodgerblue", "-"),
@@ -170,9 +144,6 @@ def plotting(b,s,w,e,g):
             zorder=3
         )
 
-    # ============================================================
-    # SINE WAVE - SAME AXES
-    # ============================================================
 
     ax.plot(
         t_us,
@@ -183,9 +154,6 @@ def plotting(b,s,w,e,g):
         zorder=4
     )
 
-    # ============================================================
-    # TIMING REFERENCE LINES
-    # ============================================================
 
     reference_points = [
         (0, "TX Start"),
@@ -207,9 +175,6 @@ def plotting(b,s,w,e,g):
             zorder=1
         )
 
-    # ============================================================
-    # FORMATTING
-    # ============================================================
 
     # if w_us < 2:
     #     ax.set_xlim(time_start_us, time_end_us)
@@ -250,7 +215,4 @@ def plotting(b,s,w,e,g):
 
     return fig
 
-    # ============================================================
-    # PRINT CALCULATED TIMINGS
-    # ============================================================
 
